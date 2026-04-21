@@ -1,0 +1,70 @@
+---
+title: "Email Security 101: SPF, DKIM, and DMARC Explained"
+description: "Your business email could be spoofed right now without you knowing. Learn what SPF, DKIM, and DMARC are, why they matter, and how to set them up."
+date: "2024-11-28"
+category: "tools-explained"
+tags: ["email security", "SPF", "DKIM", "DMARC", "spoofing"]
+author: "SME Security Team"
+---
+
+## Why Email Security Matters
+
+Email is the number one attack vector for cyber criminals targeting businesses. And one of the biggest risks is **email spoofing** — where attackers send emails that appear to come from your domain.
+
+Imagine a customer receiving an invoice from your exact email address, with your exact branding, but it's actually from a scammer. That's what happens when your domain isn't properly protected.
+
+## The Three Pillars of Email Security
+
+### SPF — Sender Policy Framework
+
+**What it does:** SPF tells the world which mail servers are allowed to send email on behalf of your domain.
+
+**How it works:** You add a special DNS record that lists the IP addresses and services authorised to send your email. When someone receives an email claiming to be from you, their email server checks this list.
+
+**Example:** If you use Google Workspace, your SPF record says "only Google's servers can send email for our domain."
+
+**What happens without it:** Anyone can send email pretending to be you, and most recipients' servers won't flag it.
+
+### DKIM — DomainKeys Identified Mail
+
+**What it does:** DKIM adds a digital signature to every email you send, proving it hasn't been tampered with in transit.
+
+**How it works:** Your email server signs each outgoing message with a private key. The recipient's server uses a public key (published in your DNS) to verify the signature.
+
+**Think of it as:** A wax seal on a letter. If the seal is intact, you know the letter hasn't been opened or altered.
+
+### DMARC — Domain-based Message Authentication, Reporting, and Conformance
+
+**What it does:** DMARC ties SPF and DKIM together and tells receiving servers what to do when an email fails these checks.
+
+**How it works:** Your DMARC record specifies a policy:
+- **none** — just monitor, don't take action (good for starting out)
+- **quarantine** — send suspicious emails to spam
+- **reject** — block suspicious emails entirely (strongest protection)
+
+DMARC also sends you reports about who's trying to send email as your domain.
+
+## How to Check Your Setup
+
+Use our free Email Security Checker tool to instantly see if your domain has SPF, DKIM, and DMARC configured correctly. It takes 10 seconds and requires no sign-up.
+
+## Setting It Up
+
+Most email providers have guides for setting up these records. The basic steps are:
+
+1. **SPF:** Add a TXT record to your domain's DNS
+2. **DKIM:** Enable in your email provider's settings, then add the provided DNS records
+3. **DMARC:** Add a TXT record starting with `v=DMARC1` to `_dmarc.yourdomain.com`
+
+If you use **Google Workspace** or **Microsoft 365**, the process is well-documented and takes about 30 minutes.
+
+## Common Mistakes
+
+- Setting SPF but forgetting DMARC
+- Using a DMARC policy of "none" and never upgrading to "quarantine" or "reject"
+- Not including all sending services in your SPF record (marketing tools, CRM, etc.)
+- Having too many DNS lookups in your SPF record (max 10 allowed)
+
+## Need Help?
+
+Email security configuration can be tricky, especially if you use multiple services that send email on your behalf. Our team can audit your current setup and configure everything correctly.

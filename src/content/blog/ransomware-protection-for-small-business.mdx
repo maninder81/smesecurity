@@ -1,0 +1,130 @@
+---
+title: "Ransomware Attacks on Small Business: What You Need to Know in 2025"
+description: "Ransomware has become the biggest cyber threat to small businesses. Learn how it works, why SMEs are prime targets, and the specific steps to protect your organisation."
+date: "2025-04-10"
+category: "threat-alerts"
+tags: ["ransomware", "small business security", "cyber threats", "backup", "incident response"]
+author: "SME Security Team"
+---
+
+## The Ransomware Epidemic Is Getting Worse — And SMEs Are the Target
+
+If you think ransomware only hits big corporations, think again.
+
+In 2024, **43% of all ransomware attacks targeted small and medium businesses**. The average ransom payment has climbed to over $200,000 AUD — and that's before you factor in downtime, recovery costs, and reputational damage.
+
+The uncomfortable truth: attackers deliberately target SMEs because you're more likely to pay up quickly (you can't afford weeks of downtime) and less likely to have robust defences.
+
+## What Is Ransomware, Exactly?
+
+Ransomware is malicious software that **encrypts your files and demands payment** for the decryption key. When it hits, you lose access to everything — customer records, financial data, emails, documents. Nothing.
+
+The attack usually begins one of three ways:
+1. **Phishing email** — an employee clicks a malicious link or attachment
+2. **Compromised credentials** — attackers buy or guess login details (often from previous data breaches)
+3. **Unpatched software** — attackers exploit known vulnerabilities in outdated systems
+
+Modern ransomware gangs operate like businesses. They have customer service teams (for payment processing), SLAs, and even "partner programs" where affiliates conduct attacks in exchange for a cut.
+
+## Why Paying the Ransom Is Almost Never the Answer
+
+It's tempting when your entire business is locked. But:
+
+- **Only 65% of businesses that pay** actually recover all their data
+- **80% of businesses that pay** are attacked again within the year
+- **Payment funds future attacks** on you and others
+- In some jurisdictions, paying certain ransomware groups may be illegal (sanctions)
+
+The only real answer is **not being in that position in the first place**.
+
+## The 7 Controls That Protect Against Ransomware
+
+### 1. Backups — The Single Most Important Control
+
+A tested, offline backup makes ransomware a nuisance rather than a catastrophe.
+
+**What you need:**
+- **3-2-1 backup rule**: 3 copies, 2 different media types, 1 offsite/offline
+- Backups that are **air-gapped** (disconnected from your network) — ransomware specifically hunts for connected backup drives
+- **Weekly restoration tests** — a backup you've never tested is not a backup
+- Recovery time objective (RTO) of less than 24 hours
+
+**Practical options for SMEs:**
+- Cloud backup: Acronis, Backblaze, or Azure Backup
+- Offline: External drives kept offsite or rotated weekly
+- Microsoft 365 Backup (if you use M365) — but don't rely on it alone
+
+### 2. Email Filtering
+
+Most ransomware enters via email. A good email security layer blocks malicious attachments and links before they reach your staff.
+
+- Enable **Microsoft Defender for Office 365** or Google Workspace's Advanced Protection
+- Block executable attachments (.exe, .bat, .ps1, .vbs, .js) by default
+- Enable **Safe Links** scanning — checks URLs at click time, not just delivery
+
+### 3. Endpoint Detection and Response (EDR)
+
+Traditional antivirus is no longer enough. Modern ransomware is designed to evade it.
+
+EDR tools like **Microsoft Defender for Endpoint**, **CrowdStrike Falcon**, or **SentinelOne** use behavioural detection — they flag suspicious behaviour (like mass file encryption) even if the malware signature is unknown.
+
+For SMEs, Microsoft Defender for Business (~$4/user/month) provides EDR capability at a practical price.
+
+### 4. Patch Management
+
+The **MoveIT, Log4Shell, and ProxyLogon** vulnerabilities — all exploited heavily in ransomware campaigns — were unpatched systems. Attackers scan the internet constantly for vulnerable software.
+
+**Minimum standard:**
+- Critical patches applied within 48 hours
+- All other patches within 14 days
+- Software EOL (end-of-life) tracked — no Windows 10 or Server 2012 after support ends
+
+### 5. Multi-Factor Authentication on Everything
+
+**43% of ransomware attacks** use compromised credentials as the entry point. MFA makes stolen passwords useless.
+
+Prioritise MFA on:
+- Remote access (VPN, Remote Desktop)
+- Email (Microsoft 365, Google Workspace)
+- Cloud storage (SharePoint, OneDrive, Google Drive)
+- Financial systems and banking
+
+### 6. Network Segmentation
+
+If ransomware hits one machine, segmentation limits how far it can spread.
+
+- Keep your servers on a separate VLAN from staff workstations
+- Isolate IoT devices (printers, cameras) on their own network
+- Disable SMB file sharing where it's not needed (ransomware spreads via SMB)
+
+### 7. Staff Training
+
+One click is all it takes. Your staff are your first line of defence — or your biggest vulnerability.
+
+Run regular phishing simulations (free tools: GoPhish, Microsoft Attack Simulator) and brief, frequent training rather than annual compliance modules.
+
+## What to Do If You're Hit Right Now
+
+If ransomware is executing on your network:
+
+1. **Disconnect immediately** — pull ethernet cables, disable WiFi. Speed matters. Every second it runs, more files encrypt.
+2. **Do not turn off machines** — memory forensics may help with recovery. Hibernate instead.
+3. **Call your IT provider/MSP immediately** — this is not the time to DIY
+4. **Report to the ACSC** (Australia) / NCSC (UK/NZ) / CISA (US) — they have free assistance programs
+5. **Do not pay** without consulting a specialist first — some ransomware groups provide working decryptors for free via **No More Ransom** (nomoreransom.org)
+
+## Your Ransomware Readiness Checklist
+
+Before you close this page, check:
+
+- [ ] We have tested offline backups less than 7 days old
+- [ ] MFA is enabled on email and remote access
+- [ ] All systems are running currently supported software (no EOL OS)
+- [ ] We have an incident response plan (even a one-page one)
+- [ ] Staff have had phishing awareness training in the last 12 months
+
+If you ticked fewer than 3, your business has significant ransomware exposure today.
+
+---
+
+*Run our free [Cyber Risk Score tool](/tools/cyber-risk-score) to get a personalised readiness assessment, or [contact us](/contact) for a free consultation.*
