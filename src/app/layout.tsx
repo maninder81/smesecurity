@@ -52,6 +52,22 @@ export const metadata: Metadata = {
   },
 };
 
+const organizationSchema = {
+  "@context": "https://schema.org",
+  "@type": "Organization",
+  name: "SME Security",
+  url: "https://smesecurity.com",
+  logo: "https://smesecurity.com/logo.png",
+  description:
+    "Free cybersecurity tools, threat intelligence, and expert guidance built for small and medium businesses.",
+  contactPoint: {
+    "@type": "ContactPoint",
+    email: "hello@smesecurity.com",
+    contactType: "customer support",
+  },
+  sameAs: [],
+};
+
 export default function RootLayout({
   children,
 }: Readonly<{
@@ -59,6 +75,12 @@ export default function RootLayout({
 }>) {
   return (
     <html lang="en">
+      <head>
+        <script
+          type="application/ld+json"
+          dangerouslySetInnerHTML={{ __html: JSON.stringify(organizationSchema) }}
+        />
+      </head>
       <body
         className={`${inter.variable} ${jetbrainsMono.variable} font-sans antialiased`}
       >

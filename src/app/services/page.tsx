@@ -35,9 +35,9 @@ import {
 import { CTABanner } from "@/components/shared/CTABanner";
 
 export const metadata: Metadata = {
-  title: "Services",
+  title: "Cybersecurity Services for SMEs — Assessments, Training & Retainers",
   description:
-    "Cybersecurity services for SMEs — from free self-service tools to managed security retainers and staff training workshops.",
+    "Cybersecurity services built for small and medium businesses — penetration testing, cyber risk assessments, staff security awareness training, and managed security retainers. No enterprise price tag.",
 };
 
 const freeTools = [

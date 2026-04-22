@@ -19,9 +19,9 @@ import {
 import { CTABanner } from "@/components/shared/CTABanner";
 
 export const metadata: Metadata = {
-  title: "About",
+  title: "About SME Security — Cybersecurity Experts for Small Business",
   description:
-    "SME Security is a cybersecurity company dedicated to democratising security for small and medium businesses worldwide.",
+    "SME Security is a cybersecurity company dedicated to democratising security for small and medium businesses worldwide. Expert guidance, free tools, and real protection without the enterprise price tag.",
 };
 
 const values = [

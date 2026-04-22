@@ -38,6 +38,27 @@ export default async function BlogPostPage({ params }: Props) {
   const post = getPostBySlug(slug);
   if (!post) notFound();
 
+  const BASE_URL = process.env.NEXT_PUBLIC_SITE_URL || "https://smesecurity.com";
+  const articleSchema = {
+    "@context": "https://schema.org",
+    "@type": "Article",
+    headline: post.title,
+    description: post.description,
+    datePublished: post.date,
+    dateModified: post.date,
+    author: {
+      "@type": "Person",
+      name: post.author,
+    },
+    publisher: {
+      "@type": "Organization",
+      name: "SME Security",
+      url: BASE_URL,
+    },
+    url: `${BASE_URL}/blog/${slug}`,
+    keywords: post.tags.join(", "),
+  };
+
   // Simple markdown-like rendering (for MVP without full MDX pipeline)
   const htmlContent = post.content
     .replace(/^### (.*$)/gim, '<h3 class="text-lg font-semibold text-navy mt-6 mb-2">$1</h3>')
@@ -52,6 +73,10 @@ export default async function BlogPostPage({ params }: Props) {
 
   return (
     <div className="mx-auto max-w-3xl px-4 py-8 sm:px-6 lg:px-8">
+      <script
+        type="application/ld+json"
+        dangerouslySetInnerHTML={{ __html: JSON.stringify(articleSchema) }}
+      />
       <Link
         href="/blog"
         className="mb-6 inline-flex items-center gap-1 text-sm text-muted-foreground hover:text-navy"
