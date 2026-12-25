@@ -15,7 +15,7 @@ import { buttonVariants } from "@/components/ui/button-variants";
 import { GrcAuthForm } from "@/components/grc/GrcAuthForm";
 
 export const metadata = {
-  title: "GRC Lite — Compliance Made Simple | SME Security",
+  title: "TrustGRC — Compliance Made Simple | SME Security",
   description:
     "A simplified Governance, Risk & Compliance tool for small businesses. Track compliance with NIST, Essential Eight, GDPR, and more — no dedicated security team required.",
 };
@@ -67,7 +67,7 @@ export default function GrcLandingPage() {
         <div>
           <div className="inline-flex items-center gap-2 rounded-full bg-blue/10 px-3 py-1 text-sm font-medium text-blue mb-4">
             <Shield className="h-4 w-4" />
-            GRC Lite by SME Security
+            TrustGRC by SME Security
           </div>
           <h1 className="text-3xl font-bold text-navy sm:text-4xl lg:text-5xl">
             Compliance Made Simple for{" "}
@@ -75,7 +75,7 @@ export default function GrcLandingPage() {
           </h1>
           <p className="mt-4 text-lg text-muted-foreground">
             Stop wrestling with enterprise GRC tools that cost 10,000 USD a year
-            and need a dedicated team to run. GRC Lite gives you the frameworks,
+            and need a dedicated team to run. TrustGRC gives you the frameworks,
             controls, and tracking you need — in plain English, at SME prices.
           </p>
           <div className="mt-6 flex flex-wrap gap-3">

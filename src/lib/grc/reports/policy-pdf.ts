@@ -51,7 +51,7 @@ export async function generatePolicyPDF(
 
   doc.setFontSize(10);
   doc.setTextColor(150, 170, 200);
-  doc.text("SME Security — GRC Lite", pageWidth / 2, 270, {
+  doc.text("SME Security — TrustGRC", pageWidth / 2, 270, {
     align: "center",
   });
 

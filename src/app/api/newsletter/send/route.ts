@@ -97,7 +97,7 @@ function wrapInTemplate(subject: string, preview: string, innerHtml: string): st
         &nbsp;·&nbsp;
         <a href="https://smesecurity.com/tools" style="color: #64748b; text-decoration: none;">Free Tools</a>
         &nbsp;·&nbsp;
-        <a href="https://smesecurity.com/blog" style="color: #64748b; text-decoration: none;">Blog</a>
+        <a href="https://smesecurity.com/news" style="color: #64748b; text-decoration: none;">News</a>
       </p>
       <p style="color: #94a3b8; font-size: 11px; margin: 0;">
         © ${new Date().getFullYear()} SME Security. You're receiving this because you subscribed at smesecurity.com.

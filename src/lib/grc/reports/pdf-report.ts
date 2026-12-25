@@ -64,7 +64,7 @@ export async function generateComplianceReport(data: ReportData): Promise<void> 
 
   doc.setFontSize(10);
   doc.setTextColor(150, 170, 200);
-  doc.text("SME Security — GRC Lite", cx, 270, { align: "center" });
+  doc.text("SME Security — TrustGRC", cx, 270, { align: "center" });
 
   // ── Executive Summary Page ──────────────────────────────────────
   doc.addPage();
@@ -247,7 +247,7 @@ export async function generateComplianceReport(data: ReportData): Promise<void> 
     doc.setFontSize(8);
     doc.setTextColor(160, 160, 160);
     doc.text(
-      `SME Security — GRC Lite | Page ${i} of ${totalPages}`,
+      `SME Security — TrustGRC | Page ${i} of ${totalPages}`,
       cx,
       290,
       { align: "center" }
@@ -330,7 +330,7 @@ export async function generateExecutiveSummaryReport(data: ReportData): Promise<
 
   doc.setFontSize(8);
   doc.setTextColor(150, 170, 200);
-  doc.text("SME Security — GRC Lite | CONFIDENTIAL", cx, 278, { align: "center" });
+  doc.text("SME Security — TrustGRC | CONFIDENTIAL", cx, 278, { align: "center" });
 
   // Summary page
   doc.addPage();
@@ -415,7 +415,7 @@ export async function generateExecutiveSummaryReport(data: ReportData): Promise<
     doc.setPage(i);
     doc.setFontSize(7);
     doc.setTextColor(160, 160, 160);
-    doc.text(`SME Security — GRC Lite | Page ${i} of ${totalPages} | CONFIDENTIAL`, cx, 290, { align: "center" });
+    doc.text(`SME Security — TrustGRC | Page ${i} of ${totalPages} | CONFIDENTIAL`, cx, 290, { align: "center" });
   }
 
   doc.save(`executive-summary-${data.org.name.toLowerCase().replace(/\s+/g, "-")}-${new Date().toISOString().slice(0,10)}.pdf`);
@@ -450,7 +450,7 @@ export async function generateBoardReport(data: ReportData): Promise<void> {
   doc.setFontSize(11);
   doc.text(data.generatedAt, margin, 128);
   doc.setFontSize(9);
-  doc.text("Prepared by: GRC Lite — SME Security", margin, 142);
+  doc.text("Prepared by: TrustGRC — SME Security", margin, 142);
   doc.setTextColor(150, 170, 200);
   doc.setFontSize(8);
   doc.text("BOARD CONFIDENTIAL", cx, 278, { align: "center" });
@@ -585,7 +585,7 @@ export async function generateBoardReport(data: ReportData): Promise<void> {
     doc.setPage(i);
     doc.setFontSize(7);
     doc.setTextColor(160, 160, 160);
-    doc.text(`SME Security — GRC Lite | Page ${i} of ${totalPages} | BOARD CONFIDENTIAL`, cx, 290, { align: "center" });
+    doc.text(`SME Security — TrustGRC | Page ${i} of ${totalPages} | BOARD CONFIDENTIAL`, cx, 290, { align: "center" });
   }
 
   doc.save(`board-report-${data.org.name.toLowerCase().replace(/\s+/g, "-")}-${new Date().toISOString().slice(0,10)}.pdf`);
@@ -619,7 +619,7 @@ export async function generateFullAuditReport(data: FullReportData): Promise<voi
   doc.text(`Generated: ${data.generatedAt}`, margin, 100);
   doc.setFontSize(8);
   doc.setTextColor(150, 170, 200);
-  doc.text("SME Security — GRC Lite | AUDIT USE ONLY", cx, 195, { align: "center" });
+  doc.text("SME Security — TrustGRC | AUDIT USE ONLY", cx, 195, { align: "center" });
 
   // All Controls
   doc.addPage();
@@ -719,7 +719,7 @@ export async function generateFullAuditReport(data: FullReportData): Promise<voi
     doc.setPage(i);
     doc.setFontSize(7);
     doc.setTextColor(160, 160, 160);
-    doc.text(`SME Security — GRC Lite | Page ${i} of ${totalPages} | AUDIT USE ONLY`, cx, 200, { align: "center" });
+    doc.text(`SME Security — TrustGRC | Page ${i} of ${totalPages} | AUDIT USE ONLY`, cx, 200, { align: "center" });
   }
 
   doc.save(`full-audit-report-${data.org.name.toLowerCase().replace(/\s+/g, "-")}-${new Date().toISOString().slice(0,10)}.pdf`);

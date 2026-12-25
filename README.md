@@ -1,36 +1,84 @@
-This is a [Next.js](https://nextjs.org) project bootstrapped with [`create-next-app`](https://nextjs.org/docs/app/api-reference/cli/create-next-app).
+# SME Security
 
-## Getting Started
+Cybersecurity news portal, free security tools, and TrustGRC compliance app for
+small and medium businesses — smesecurity.com. Modeled on the ISMG /
+bankinfosecurity.com information architecture, focused on SMEs.
 
-First, run the development server:
+## What's in here
+
+| Area | Route | Description |
+|---|---|---|
+| News portal | `/news`, `/news/[slug]`, `/topics/*` | AI-aggregated security news rewritten with an SME angle |
+| Free tools | `/tools/*` | 14 self-service security scanners |
+| TrustGRC | `/grc` | Compliance sub-app (own layout + auth, demo mode by default) |
+| Membership | `/register`, `/login`, `/account` | Free Supabase-auth membership; gates premium analysis |
+| Resources | `/resources` | Policy templates behind email capture |
+
+## News engine
+
+RSS feeds (BleepingComputer, The Hacker News, Krebs, SecurityWeek, Help Net
+Security, The Record, CISA, ACSC) → Claude (`claude-haiku-4-5`) rewrites each
+item as an original 250–450-word brief with a "Why it matters to your
+business" section, topic classification, and SME severity → published to
+Supabase → rendered with ISR.
+
+- Only feed title + summary are used (never scraped article bodies); every
+  story links back to the original source.
+- Dedup/resume via `articles.guid_hash`; failed rewrites retry up to 3 times.
+- ~$0.005 per article; a 12-article run costs well under $0.10.
+
+### Running ingestion
 
 ```bash
-npm run dev
-# or
-yarn dev
-# or
-pnpm dev
-# or
-bun dev
+npx tsx scripts/ingest-news.ts --dry-run   # fetch feeds only
+npx tsx scripts/ingest-news.ts --max=3     # small test run
+npx tsx scripts/ingest-news.ts             # normal run (12 rewrites)
 ```
 
-Open [http://localhost:3000](http://localhost:3000) with your browser to see the result.
+Production: Vercel cron (see `vercel.json`) hits `GET /api/news/ingest` every
+2 hours with `Authorization: Bearer $CRON_SECRET`. Manual trigger:
+`POST /api/news/ingest` with `x-admin-key: $NEWS_ADMIN_KEY`.
 
-You can start editing the page by modifying `app/page.tsx`. The page auto-updates as you edit the file.
+### Importing the legacy blog
 
-This project uses [`next/font`](https://nextjs.org/docs/app/building-your-application/optimizing/fonts) to automatically optimize and load [Geist](https://vercel.com/font), a new font family for Vercel.
+```bash
+npx tsx scripts/import-blog.ts   # 9 MDX posts -> articles (article_type=analysis)
+```
 
-## Learn More
+Old `/blog/*` URLs 308-redirect to `/news/*` (see `next.config.ts`).
 
-To learn more about Next.js, take a look at the following resources:
+## Setup
 
-- [Next.js Documentation](https://nextjs.org/docs) - learn about Next.js features and API.
-- [Learn Next.js](https://nextjs.org/learn) - an interactive Next.js tutorial.
+1. `npm install`
+2. Create a Supabase project; apply migrations in order:
+   `npx supabase db push` (or paste `supabase/migrations/*.sql` into the SQL editor)
+3. Fill `.env.local`:
 
-You can check out [the Next.js GitHub repository](https://github.com/vercel/next.js) - your feedback and contributions are welcome!
+| Variable | Purpose |
+|---|---|
+| `NEXT_PUBLIC_SUPABASE_URL` / `NEXT_PUBLIC_SUPABASE_ANON_KEY` | Public reads + auth |
+| `SUPABASE_SERVICE_ROLE_KEY` | Ingestion pipeline writes (server only) |
+| `ANTHROPIC_API_KEY` | Claude rewrites |
+| `NEWS_ADMIN_KEY` | Manual ingest trigger auth |
+| `CRON_SECRET` | Vercel cron auth |
+| `RESEND_API_KEY` / `RESEND_AUDIENCE_ID` / `RESEND_FROM_EMAIL` | Newsletter |
+| `NEWSLETTER_ADMIN_KEY` | Newsletter admin console |
+| `HIBP_API_KEY` | Data-breach checker tool |
+| `NEXT_PUBLIC_SITE_URL` | Canonical URL for SEO/RSS |
 
-## Deploy on Vercel
+Without Supabase keys the site runs in demo mode: news modules hide, the
+homepage falls back to a hero, membership is disabled, and TrustGRC uses its
+built-in demo store.
 
-The easiest way to deploy your Next.js app is to use the [Vercel Platform](https://vercel.com/new?utm_medium=default-template&filter=next.js&utm_source=create-next-app&utm_campaign=create-next-app-readme) from the creators of Next.js.
+4. `npm run dev`
 
-Check out our [Next.js deployment documentation](https://nextjs.org/docs/app/building-your-application/deploying) for more details.
+In Supabase Auth settings, add `https://<your-domain>/auth/callback` (and the
+localhost equivalent) to the redirect allow-list.
+
+## Notable paths
+
+- `src/lib/news/` — feeds, Claude rewrite, ingest orchestration, public queries
+- `src/components/news/` — article cards, top story, severity badges, premium gate
+- `src/app/api/news/ingest/` — cron + admin ingestion endpoint
+- `supabase/migrations/003_news_schema.sql` — news + membership schema (RLS)
+- `src/content/blog/` — legacy MDX (imported as analysis; kept as archive)

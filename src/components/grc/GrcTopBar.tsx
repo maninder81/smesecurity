@@ -32,7 +32,7 @@ function getBreadcrumb(pathname: string): string {
   for (const [route, title] of Object.entries(routeTitles)) {
     if (pathname.startsWith(route + "/")) return title;
   }
-  return "GRC Lite";
+  return "TrustGRC";
 }
 
 export function GrcTopBar() {

@@ -82,7 +82,7 @@ export function GrcAuthForm() {
           <Shield className="h-6 w-6 text-blue" />
         </div>
         <CardTitle className="text-xl text-navy">
-          {mode === "sign-in" ? "Sign in to GRC Lite" : "Create your account"}
+          {mode === "sign-in" ? "Sign in to TrustGRC" : "Create your account"}
         </CardTitle>
         <CardDescription>
           {mode === "sign-in"

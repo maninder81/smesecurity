@@ -6,7 +6,7 @@ export function DemoBanner() {
       <Info className="mt-0.5 h-5 w-5 shrink-0 text-blue" />
       <div>
         <p className="text-sm font-medium text-navy">
-          You&apos;re using GRC Lite in demo mode
+          You&apos;re using TrustGRC in demo mode
         </p>
         <p className="mt-1 text-sm text-muted-foreground">
           Data is stored locally in your browser and will not persist across

@@ -2,18 +2,25 @@ import Link from "next/link";
 import { Shield } from "lucide-react";
 
 const footerLinks = {
+  News: [
+    { name: "All News", href: "/news" },
+    { name: "Topics", href: "/topics" },
+    { name: "Ransomware", href: "/topics/ransomware" },
+    { name: "Phishing & Email", href: "/topics/phishing-email" },
+    { name: "Analysis & Guides", href: "/news?type=analysis" },
+    { name: "RSS Feed", href: "/feed.xml" },
+  ],
   Tools: [
+    { name: "All Free Tools", href: "/tools" },
     { name: "Email Security Checker", href: "/tools/email-security-checker" },
     { name: "Website Security Scanner", href: "/tools/website-security-scanner" },
-    { name: "Password Strength Analyser", href: "/tools/password-strength-analyser" },
-    { name: "Phishing Quiz", href: "/tools/phishing-quiz" },
     { name: "Data Breach Checker", href: "/tools/data-breach-checker" },
     { name: "Cyber Risk Score", href: "/tools/cyber-risk-score" },
   ],
   Company: [
     { name: "About", href: "/about" },
     { name: "Services", href: "/services" },
-    { name: "Blog", href: "/blog" },
+    { name: "TrustGRC", href: "/grc" },
     { name: "Resources", href: "/resources" },
     { name: "Contact", href: "/contact" },
   ],
@@ -27,7 +34,7 @@ export function Footer() {
   return (
     <footer className="border-t bg-navy text-white">
       <div className="mx-auto max-w-7xl px-4 py-12 sm:px-6 lg:px-8">
-        <div className="grid grid-cols-1 gap-8 md:grid-cols-2 lg:grid-cols-4">
+        <div className="grid grid-cols-1 gap-8 md:grid-cols-3 lg:grid-cols-5">
           {/* Brand */}
           <div>
             <Link href="/" className="flex items-center gap-2">
@@ -37,8 +44,8 @@ export function Footer() {
               </span>
             </Link>
             <p className="mt-4 text-sm text-gray-400">
-              Cybersecurity made simple for small and medium businesses.
-              Free tools, expert guidance, and ongoing protection.
+              Cybersecurity news, free tools, and compliance software for small
+              and medium businesses.
             </p>
           </div>
 

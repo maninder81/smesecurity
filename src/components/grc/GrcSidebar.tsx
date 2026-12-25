@@ -83,7 +83,7 @@ export function GrcSidebar() {
           <Shield className="h-6 w-6 shrink-0 text-blue" />
           {!collapsed && (
             <span className="text-base font-bold text-navy whitespace-nowrap">
-              GRC<span className="text-blue"> Lite</span>
+              Trust<span className="text-blue">GRC</span>
             </span>
           )}
         </Link>

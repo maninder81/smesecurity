@@ -63,7 +63,7 @@ export default function AuditTrailPage() {
       {isDemo && <DemoBanner />}
       <GrcPageHeader
         title="Audit Trail"
-        description="A chronological log of all changes made within GRC Lite."
+        description="A chronological log of all changes made within TrustGRC."
       />
 
       {/* Filters */}

@@ -291,7 +291,7 @@ export function OnboardingWizard() {
             <Sparkles className="h-8 w-8 text-blue" />
           </div>
           <h2 className="text-2xl font-bold text-navy">
-            Welcome to GRC Lite
+            Welcome to TrustGRC
           </h2>
           <p className="mt-2 text-muted-foreground max-w-lg mx-auto">
             We&apos;ll help you set up your compliance dashboard in under
