@@ -137,7 +137,9 @@ export default async function ArticlePage({
       )}
 
       <div className="mt-12">
-        <NewsletterSignup />
+        <div className="rounded-lg bg-navy p-6 sm:p-10">
+          <NewsletterSignup />
+        </div>
       </div>
 
       <div className="mt-8 text-center">

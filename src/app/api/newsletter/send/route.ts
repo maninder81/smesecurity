@@ -89,8 +89,8 @@ function wrapInTemplate(subject: string, preview: string, innerHtml: string): st
   <div style="max-width: 600px; margin: 0 auto; background: #fff; border-radius: 12px; overflow: hidden; box-shadow: 0 1px 4px rgba(0,0,0,0.08);">
 
     <!-- Header -->
-    <div style="background: #0F172A; padding: 24px 40px; display: flex; align-items: center; justify-content: space-between;">
-      <p style="color: #3B82F6; font-size: 20px; font-weight: 700; margin: 0;">🛡️ SME<span style="color: #fff;">Security</span></p>
+    <div style="background: #0F3D33; padding: 24px 40px; display: flex; align-items: center; justify-content: space-between;">
+      <p style="color: #FFB31A; font-size: 20px; font-weight: 700; margin: 0;">🛡️ SME<span style="color: #fff;">Security</span></p>
       <p style="color: #64748b; font-size: 12px; margin: 0;">${new Date().toLocaleDateString("en-AU", { month: "long", year: "numeric" })}</p>
     </div>
 
@@ -102,7 +102,7 @@ function wrapInTemplate(subject: string, preview: string, innerHtml: string): st
     <!-- Footer -->
     <div style="background: #f8fafc; border-top: 1px solid #e2e8f0; padding: 24px 40px; text-align: center;">
       <p style="color: #64748b; font-size: 13px; margin: 0 0 8px;">
-        <a href="https://smesecurity.com" style="color: #3B82F6; text-decoration: none;">smesecurity.com</a>
+        <a href="https://smesecurity.com" style="color: #0B6B57; text-decoration: none;">smesecurity.com</a>
         &nbsp;·&nbsp;
         <a href="https://smesecurity.com/tools" style="color: #64748b; text-decoration: none;">Free Tools</a>
         &nbsp;·&nbsp;

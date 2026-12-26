@@ -78,6 +78,7 @@ Editorial rules:
 - Structure: what happened, who is affected, and what a small business should actually do about it. Use short paragraphs; a "## What you should do" section with a short list is welcome when there are concrete actions.
 - The "why_it_matters" bullets are the SME angle: concrete, specific implications for a 10-200 person business — not generic advice like "stay vigilant".
 - severity reflects urgency for a typical SME: critical = act today (actively exploited, affects common SME software), high = act this week, medium = plan for it, low/info = awareness.
+- AI-assisted attacks are our main beat. When the source says attackers used AI, say in plain words what the AI did and what that changes for a small business, and add the ai-security topic. Never suggest AI was involved unless the source says so.
 - Set sme_relevant=false for stories with no practical SME relevance: nation-state espionage minutiae, vendor earnings, security industry M&A, academic research with no near-term impact.
 - Never invent facts not present in the source material. If the summary is thin, write a shorter brief rather than padding with speculation.`;
 

@@ -26,30 +26,30 @@ const SNIPPETS = [
     label: "🚨 Threat Alert",
     html: `<div style="background:#fef2f2;border-left:4px solid #ef4444;border-radius:4px;padding:16px 20px;margin:20px 0;">
   <p style="color:#991b1b;font-size:13px;font-weight:700;margin:0 0 6px;text-transform:uppercase;letter-spacing:0.05em;">⚠ Threat Alert</p>
-  <p style="color:#0F172A;font-size:15px;font-weight:600;margin:0 0 6px;">Alert Title Here</p>
+  <p style="color:#0F3D33;font-size:15px;font-weight:600;margin:0 0 6px;">Alert Title Here</p>
   <p style="color:#64748b;font-size:14px;line-height:1.6;margin:0;">Description of the threat and what SMEs should do.</p>
 </div>`,
   },
   {
     label: "💡 Security Tip",
-    html: `<div style="background:#eff6ff;border-left:4px solid #3B82F6;border-radius:4px;padding:16px 20px;margin:20px 0;">
+    html: `<div style="background:#E8EEEA;border-left:4px solid #0B6B57;border-radius:4px;padding:16px 20px;margin:20px 0;">
   <p style="color:#1d4ed8;font-size:13px;font-weight:700;margin:0 0 6px;text-transform:uppercase;letter-spacing:0.05em;">💡 Security Tip</p>
-  <p style="color:#0F172A;font-size:14px;line-height:1.6;margin:0;">Your tip content here. Keep it practical and actionable.</p>
+  <p style="color:#0F3D33;font-size:14px;line-height:1.6;margin:0;">Your tip content here. Keep it practical and actionable.</p>
 </div>`,
   },
   {
     label: "📋 Numbered List",
-    html: `<h2 style="color:#0F172A;font-size:18px;font-weight:700;margin:24px 0 12px;">Section Title</h2>
+    html: `<h2 style="color:#0F3D33;font-size:18px;font-weight:700;margin:24px 0 12px;">Section Title</h2>
 <ol style="color:#64748b;font-size:14px;line-height:1.8;margin:0;padding-left:20px;">
-  <li style="margin-bottom:8px;"><strong style="color:#0F172A;">First item</strong> — explanation here.</li>
-  <li style="margin-bottom:8px;"><strong style="color:#0F172A;">Second item</strong> — explanation here.</li>
-  <li style="margin-bottom:8px;"><strong style="color:#0F172A;">Third item</strong> — explanation here.</li>
+  <li style="margin-bottom:8px;"><strong style="color:#0F3D33;">First item</strong> — explanation here.</li>
+  <li style="margin-bottom:8px;"><strong style="color:#0F3D33;">Second item</strong> — explanation here.</li>
+  <li style="margin-bottom:8px;"><strong style="color:#0F3D33;">Third item</strong> — explanation here.</li>
 </ol>`,
   },
   {
     label: "🔗 CTA Button",
     html: `<div style="text-align:center;margin:28px 0;">
-  <a href="https://smesecurity.com/tools" style="display:inline-block;background:#3B82F6;color:#fff;font-size:14px;font-weight:600;padding:12px 28px;border-radius:8px;text-decoration:none;">→ Button Label Here</a>
+  <a href="https://smesecurity.com/tools" style="display:inline-block;background:#0B6B57;color:#fff;font-size:14px;font-weight:600;padding:12px 28px;border-radius:8px;text-decoration:none;">→ Button Label Here</a>
 </div>`,
   },
   {
@@ -60,7 +60,7 @@ const SNIPPETS = [
     label: "📊 Stat Block",
     html: `<div style="display:flex;gap:16px;margin:24px 0;flex-wrap:wrap;">
   <div style="flex:1;min-width:120px;background:#f8fafc;border:1px solid #e2e8f0;border-radius:8px;padding:16px;text-align:center;">
-    <p style="color:#3B82F6;font-size:28px;font-weight:700;margin:0;">43%</p>
+    <p style="color:#0B6B57;font-size:28px;font-weight:700;margin:0;">43%</p>
     <p style="color:#64748b;font-size:12px;margin:4px 0 0;">Stat label</p>
   </div>
   <div style="flex:1;min-width:120px;background:#f8fafc;border:1px solid #e2e8f0;border-radius:8px;padding:16px;text-align:center;">
@@ -71,7 +71,7 @@ const SNIPPETS = [
   },
   {
     label: "✅ Checklist",
-    html: `<h2 style="color:#0F172A;font-size:18px;font-weight:700;margin:24px 0 12px;">Your Action Checklist</h2>
+    html: `<h2 style="color:#0F3D33;font-size:18px;font-weight:700;margin:24px 0 12px;">Your Action Checklist</h2>
 <ul style="list-style:none;margin:0;padding:0;">
   <li style="display:flex;gap:10px;align-items:flex-start;padding:8px 0;border-bottom:1px solid #f1f5f9;"><span style="color:#22c55e;font-size:16px;flex-shrink:0;">✓</span><span style="color:#64748b;font-size:14px;">First checklist item</span></li>
   <li style="display:flex;gap:10px;align-items:flex-start;padding:8px 0;border-bottom:1px solid #f1f5f9;"><span style="color:#22c55e;font-size:16px;flex-shrink:0;">✓</span><span style="color:#64748b;font-size:14px;">Second checklist item</span></li>
@@ -98,14 +98,14 @@ function buildPreviewHtml(subject: string, previewText: string, innerHtml: strin
 </head>
 <body style="font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif; background: #f8fafc; margin: 0; padding: 40px 16px;">
   <div style="max-width: 600px; margin: 0 auto; background: #fff; border-radius: 12px; overflow: hidden; box-shadow: 0 1px 4px rgba(0,0,0,0.08);">
-    <div style="background: #0F172A; padding: 24px 40px; display: flex; align-items: center; justify-content: space-between;">
-      <p style="color: #3B82F6; font-size: 20px; font-weight: 700; margin: 0;">🛡️ SME<span style="color: #fff;">Security</span></p>
+    <div style="background: #0F3D33; padding: 24px 40px; display: flex; align-items: center; justify-content: space-between;">
+      <p style="color: #FFB31A; font-size: 20px; font-weight: 700; margin: 0;">🛡️ SME<span style="color: #fff;">Security</span></p>
       <p style="color: #64748b; font-size: 12px; margin: 0;">${month}</p>
     </div>
     <div style="padding: 36px 40px;">${innerHtml || '<p style="color:#94a3b8;font-style:italic;">Nothing to preview yet…</p>'}</div>
     <div style="background: #f8fafc; border-top: 1px solid #e2e8f0; padding: 24px 40px; text-align: center;">
       <p style="color: #64748b; font-size: 13px; margin: 0 0 8px;">
-        <a href="https://smesecurity.com" style="color: #3B82F6; text-decoration: none;">smesecurity.com</a>
+        <a href="https://smesecurity.com" style="color: #0B6B57; text-decoration: none;">smesecurity.com</a>
         &nbsp;·&nbsp;
         <a href="https://smesecurity.com/tools" style="color: #64748b; text-decoration: none;">Free Tools</a>
         &nbsp;·&nbsp;

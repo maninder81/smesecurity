@@ -76,6 +76,13 @@ export const DEFAULT_TOPICS: {
   sortOrder: number;
 }[] = [
   {
+    slug: "ai-security",
+    name: "AI Security",
+    description:
+      "Attacks that use AI, attacks on AI tools, and how smaller organisations can use AI safely.",
+    sortOrder: 0,
+  },
+  {
     slug: "ransomware",
     name: "Ransomware",
     description:
@@ -123,13 +130,6 @@ export const DEFAULT_TOPICS: {
     description:
       "Privacy law, regulation, and compliance obligations for small and medium enterprises.",
     sortOrder: 7,
-  },
-  {
-    slug: "ai-security",
-    name: "AI Security",
-    description:
-      "AI-powered threats and defences, and safe AI adoption for smaller organisations.",
-    sortOrder: 8,
   },
 ];
 

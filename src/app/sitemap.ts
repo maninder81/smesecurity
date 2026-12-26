@@ -1,5 +1,6 @@
 import { MetadataRoute } from "next";
 import { TOPIC_SLUGS } from "@/lib/news/feeds";
+import { THREATS } from "@/lib/threats";
 import { getRecentSlugs } from "@/lib/news/queries";
 
 const BASE_URL = process.env.NEXT_PUBLIC_SITE_URL || "https://smesecurity.com";
@@ -10,6 +11,7 @@ const STATIC_PAGES: Array<{
   priority: number;
 }> = [
   { path: "", changeFrequency: "hourly", priority: 1.0 },
+  { path: "/threats", changeFrequency: "weekly", priority: 0.9 },
   { path: "/news", changeFrequency: "hourly", priority: 0.9 },
   { path: "/topics", changeFrequency: "daily", priority: 0.8 },
   { path: "/tools", changeFrequency: "weekly", priority: 0.9 },
@@ -64,6 +66,13 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
     priority: 0.8,
   }));
 
+  const threatRoutes: MetadataRoute.Sitemap = THREATS.map((t) => ({
+    url: `${BASE_URL}/threats/${t.slug}`,
+    lastModified: now,
+    changeFrequency: "monthly",
+    priority: 0.8,
+  }));
+
   const articleSlugs = await getRecentSlugs(500);
   const articleRoutes: MetadataRoute.Sitemap = articleSlugs.map((slug) => ({
     url: `${BASE_URL}/news/${slug}`,
@@ -72,5 +81,5 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
     priority: 0.7,
   }));
 
-  return [...staticRoutes, ...toolRoutes, ...topicRoutes, ...articleRoutes];
+  return [...staticRoutes, ...threatRoutes, ...toolRoutes, ...topicRoutes, ...articleRoutes];
 }

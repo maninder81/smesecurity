@@ -93,7 +93,7 @@ function resultsHtml(r: EmailSecurityResults): string {
   const rows = checks
     .map(
       (c) => `<tr>
-        <td style="padding: 12px 0; border-top: 1px solid #e2e8f0; font-weight: 600; color: #0F172A; vertical-align: top; width: 80px;">${c.name}</td>
+        <td style="padding: 12px 0; border-top: 1px solid #e2e8f0; font-weight: 600; color: #0F3D33; vertical-align: top; width: 80px;">${c.name}</td>
         <td style="padding: 12px 0; border-top: 1px solid #e2e8f0; color: #334155;">
           <span style="color: ${c.ok ? "#059669" : "#b45309"}; font-weight: 600;">${escapeHtml(c.result)}</span>
           ${c.advice ? `<br>${escapeHtml(c.advice)}` : ""}
@@ -104,7 +104,7 @@ function resultsHtml(r: EmailSecurityResults): string {
 
   return `<!DOCTYPE html><html><body style="font-family: -apple-system, BlinkMacSystemFont, sans-serif; background: #f8fafc; margin: 0; padding: 40px 16px;">
   <div style="max-width: 560px; margin: 0 auto; background: #fff; border-radius: 12px; border: 1px solid #e2e8f0; padding: 32px;">
-    <h1 style="color: #0F172A; font-size: 20px; margin: 0 0 8px;">Email security results for ${escapeHtml(r.domain)}</h1>
+    <h1 style="color: #0F3D33; font-size: 20px; margin: 0 0 8px;">Email security results for ${escapeHtml(r.domain)}</h1>
     <p style="color: #334155; font-size: 15px; margin: 0 0 20px;">Overall grade: <strong>${r.overallGrade}</strong></p>
     <table style="width: 100%; border-collapse: collapse; font-size: 14px; line-height: 1.5;">${rows}</table>
     <p style="color: #64748b; font-size: 12px; margin: 24px 0 0;">

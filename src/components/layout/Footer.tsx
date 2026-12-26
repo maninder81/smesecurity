@@ -2,12 +2,18 @@ import Link from "next/link";
 import { Shield } from "lucide-react";
 
 const footerLinks = {
+  Threats: [
+    { name: "All threats", href: "/threats" },
+    { name: "Phishing with no mistakes", href: "/threats/ai-phishing" },
+    { name: "Cloned voices and fake video", href: "/threats/voice-and-video-fakes" },
+    { name: "Ransomware at machine speed", href: "/threats/fast-ransomware" },
+    { name: "Your own AI tools", href: "/threats/ai-tools-at-work" },
+  ],
   News: [
     { name: "All News", href: "/news" },
     { name: "Topics", href: "/topics" },
+    { name: "AI Security", href: "/topics/ai-security" },
     { name: "Ransomware", href: "/topics/ransomware" },
-    { name: "Phishing & Email", href: "/topics/phishing-email" },
-    { name: "Analysis & Guides", href: "/news?type=analysis" },
     { name: "RSS Feed", href: "/feed.xml" },
   ],
   Tools: [
@@ -32,27 +38,27 @@ const footerLinks = {
 
 export function Footer() {
   return (
-    <footer className="border-t bg-navy text-white">
+    <footer className="border-t border-white/15 bg-navy text-white">
       <div className="mx-auto max-w-7xl px-4 py-12 sm:px-6 lg:px-8">
-        <div className="grid grid-cols-1 gap-8 md:grid-cols-3 lg:grid-cols-5">
+        <div className="grid grid-cols-1 gap-8 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-6">
           {/* Brand */}
           <div>
             <Link href="/" className="flex items-center gap-2">
               <Shield className="h-8 w-8 text-blue" />
               <span className="text-xl font-bold">
-                SME<span className="text-blue">Security</span>
+                SME Security
               </span>
             </Link>
-            <p className="mt-4 text-sm text-gray-400">
-              Cybersecurity news, free tools, and compliance software for small
-              and medium businesses.
+            <p className="mt-4 text-sm text-white/75">
+              AI-era cyber threats explained for small business, with free checks
+              to see where you stand.
             </p>
           </div>
 
           {/* Link columns */}
           {Object.entries(footerLinks).map(([title, links]) => (
             <div key={title}>
-              <h3 className="text-sm font-semibold uppercase tracking-wider text-gray-400">
+              <h3 className="font-bold text-white">
                 {title}
               </h3>
               <ul className="mt-4 space-y-2">
@@ -60,7 +66,7 @@ export function Footer() {
                   <li key={link.name}>
                     <Link
                       href={link.href}
-                      className="text-sm text-gray-300 transition-colors hover:text-white"
+                      className="text-sm text-white/80 transition-colors hover:text-white"
                     >
                       {link.name}
                     </Link>
@@ -71,18 +77,18 @@ export function Footer() {
           ))}
         </div>
 
-        <div className="mt-12 border-t border-gray-800 pt-8">
+        <div className="mt-12 border-t border-white/20 pt-8">
           <div className="flex flex-col items-center justify-between gap-4 sm:flex-row">
-            <p className="text-xs text-gray-500">
+            <p className="text-xs text-white/70">
               &copy; {new Date().getFullYear()} SME Security. All rights reserved.
             </p>
-            <p className="text-xs text-gray-500">
+            <p className="text-xs text-white/70">
               Powered by{" "}
               <a
                 href="https://cybin.ai"
                 target="_blank"
                 rel="noopener noreferrer"
-                className="text-gray-400 hover:text-white"
+                className="text-white/75 hover:text-white"
               >
                 Cybin.ai
               </a>

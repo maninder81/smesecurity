@@ -10,6 +10,7 @@ import { AuthStatus } from "./AuthStatus";
 import { ThemeToggle } from "./ThemeToggle";
 
 const topics = [
+  { name: "AI Security", href: "/topics/ai-security" },
   { name: "Ransomware", href: "/topics/ransomware" },
   { name: "Phishing & Email", href: "/topics/phishing-email" },
   { name: "Data Breaches", href: "/topics/data-breaches" },
@@ -17,11 +18,10 @@ const topics = [
   { name: "Cloud & SaaS", href: "/topics/cloud-saas" },
   { name: "Vendors & Supply Chain", href: "/topics/vendor-supply-chain" },
   { name: "Compliance & Privacy", href: "/topics/compliance-privacy" },
-  { name: "AI Security", href: "/topics/ai-security" },
 ];
 
 const navigation = [
-  { name: "Tools", href: "/tools" },
+  { name: "Free tools", href: "/tools" },
   { name: "Resources", href: "/resources" },
   { name: "TrustGRC", href: "/grc" },
   { name: "Services", href: "/services" },
@@ -33,17 +33,23 @@ export function Header() {
   const [newsOpen, setNewsOpen] = useState(false);
 
   return (
-    <header className="sticky top-0 z-50 w-full border-b border-border bg-background/95 backdrop-blur supports-[backdrop-filter]:bg-background/80">
+    <header className="sticky top-0 z-50 w-full border-b border-border bg-card">
       <div className="mx-auto flex h-16 max-w-7xl items-center justify-between px-4 sm:px-6 lg:px-8">
         <Link href="/" className="flex items-center gap-2">
           <Shield className="h-8 w-8 text-blue" />
-          <span className="text-xl font-bold text-foreground">
-            SME<span className="text-blue">Security</span>
+          <span className="text-xl font-extrabold tracking-tight text-foreground">
+            SME Security
           </span>
         </Link>
 
         {/* Desktop nav */}
-        <nav className="hidden items-center gap-1 lg:flex">
+        <nav aria-label="Main" className="hidden items-center gap-0.5 lg:flex">
+          <Link
+            href="/threats"
+            className="rounded-md px-3 py-2 text-base font-medium text-foreground underline-offset-8 decoration-signal decoration-[3px] hover:underline"
+          >
+            Threats
+          </Link>
           {/* News dropdown */}
           <div
             className="relative"
@@ -52,7 +58,7 @@ export function Header() {
           >
             <Link
               href="/news"
-              className="flex items-center gap-1 rounded-md px-3 py-2 text-sm font-medium text-muted-foreground transition-colors hover:text-foreground"
+              className="flex items-center gap-1 rounded-md px-3 py-2 text-base font-medium text-foreground underline-offset-8 decoration-signal decoration-[3px] hover:underline"
             >
               News <ChevronDown className="h-3 w-3" />
             </Link>
@@ -84,7 +90,7 @@ export function Header() {
             <Link
               key={item.name}
               href={item.href}
-              className="rounded-md px-3 py-2 text-sm font-medium text-muted-foreground transition-colors hover:text-foreground"
+              className="rounded-md px-3 py-2 text-base font-medium text-foreground underline-offset-8 decoration-signal decoration-[3px] hover:underline"
             >
               {item.name}
             </Link>
@@ -119,18 +125,25 @@ export function Header() {
               <Menu className="h-6 w-6" />
               <span className="sr-only">Open menu</span>
             </SheetTrigger>
-            <SheetContent side="right" className="w-[300px] overflow-y-auto">
+            <SheetContent side="right" className="w-[300px] overflow-y-auto px-4">
               <div className="mb-6 mt-4 flex items-center gap-2">
                 <Shield className="h-6 w-6 text-blue" />
                 <span className="text-lg font-bold text-foreground">
-                  SME<span className="text-blue">Security</span>
+                  SME Security
                 </span>
               </div>
-              <nav className="flex flex-col gap-1">
+              <nav aria-label="Main" className="flex flex-col gap-1">
+                <Link
+                  href="/threats"
+                  onClick={() => setOpen(false)}
+                  className="rounded-md px-3 py-2 text-base font-semibold text-foreground transition-colors hover:bg-muted"
+                >
+                  Threats
+                </Link>
                 <Link
                   href="/news"
                   onClick={() => setOpen(false)}
-                  className="rounded-md px-3 py-2 text-sm font-semibold text-foreground transition-colors hover:bg-muted"
+                  className="rounded-md px-3 py-2 text-base font-semibold text-foreground transition-colors hover:bg-muted"
                 >
                   News
                 </Link>
@@ -151,7 +164,7 @@ export function Header() {
                     key={item.name}
                     href={item.href}
                     onClick={() => setOpen(false)}
-                    className="rounded-md px-3 py-2 text-sm font-medium text-muted-foreground transition-colors hover:bg-muted hover:text-foreground"
+                    className="rounded-md px-3 py-2 text-base font-medium text-foreground transition-colors hover:bg-muted hover:text-foreground"
                   >
                     {item.name}
                   </Link>

@@ -36,7 +36,7 @@ interface Answer {
 
 function getRiskLevel(score: number) {
   if (score >= 9) return { label: "Security Savvy", color: "text-green", bg: "bg-green/10", border: "border-green/20", hex: "#10B981" };
-  if (score >= 7) return { label: "Low Risk", color: "text-blue", bg: "bg-blue/10", border: "border-blue/20", hex: "#3B82F6" };
+  if (score >= 7) return { label: "Low Risk", color: "text-blue", bg: "bg-blue/10", border: "border-blue/20", hex: "#0B6B57" };
   if (score >= 4) return { label: "Moderate", color: "text-amber", bg: "bg-amber/10", border: "border-amber/20", hex: "#F59E0B" };
   return { label: "High Risk", color: "text-red", bg: "bg-red/10", border: "border-red/20", hex: "#EF4444" };
 }

@@ -46,75 +46,107 @@
   --radius-2xl: calc(var(--radius) * 1.8);
   --radius-3xl: calc(var(--radius) * 2.2);
   --radius-4xl: calc(var(--radius) * 2.6);
-  --color-navy: #0F172A;
-  --color-blue: #3B82F6;
-  --color-green: #10B981;
+  /* Brand colours. "navy" and "blue" are historic names kept so existing
+     classes keep working: navy is the deep pine surface, blue the action green. */
+  --color-navy: #0F3D33;
+  --color-blue: #0B6B57;
+  --color-signal: #FFB31A;
+  --color-green: #15803D;
   --color-amber: #F59E0B;
-  --color-red: #EF4444;
+  --color-red: #DC2626;
+  /* Text versions, which change in dark mode to stay readable. */
+  --text-color-navy: var(--ink-navy);
+  --text-color-blue: var(--ink-blue);
+  --text-color-green: var(--ink-green);
+  --text-color-amber: var(--ink-amber);
+  --text-color-red: var(--ink-red);
 }
 
 :root {
-  --background: #F8FAFC;
-  --foreground: #1E293B;
+  --ink-navy: #16211D;
+  --ink-blue: #0B6B57;
+  --ink-green: #15703A;
+  --ink-amber: #9A4B00;
+  --ink-red: #B42318;
+  --background: #F5F7F4;
+  --foreground: #16211D;
   --card: #FFFFFF;
-  --card-foreground: #1E293B;
+  --card-foreground: #16211D;
   --popover: #FFFFFF;
-  --popover-foreground: #1E293B;
-  --primary: #0F172A;
-  --primary-foreground: #F8FAFC;
-  --secondary: #F1F5F9;
-  --secondary-foreground: #0F172A;
-  --muted: #F1F5F9;
-  --muted-foreground: #64748B;
-  --accent: #3B82F6;
-  --accent-foreground: #FFFFFF;
-  --destructive: #EF4444;
-  --border: #E2E8F0;
-  --input: #E2E8F0;
-  --ring: #3B82F6;
-  --chart-1: #3B82F6;
-  --chart-2: #10B981;
+  --popover-foreground: #16211D;
+  --primary: #0F3D33;
+  --primary-foreground: #FFFFFF;
+  --secondary: #E8EEEA;
+  --secondary-foreground: #16211D;
+  --muted: #E8EEEA;
+  --muted-foreground: #4C5B54;
+  --accent: #E8EEEA;
+  --accent-foreground: #16211D;
+  --destructive: #B42318;
+  --border: #CDD7D1;
+  --input: #B4C2BB;
+  --ring: #0B6B57;
+  --chart-1: #0B6B57;
+  --chart-2: #15803D;
   --chart-3: #F59E0B;
-  --chart-4: #EF4444;
-  --chart-5: #8B5CF6;
-  --radius: 0.75rem;
+  --chart-4: #DC2626;
+  --chart-5: #4C6FA5;
+  --radius: 0.4rem;
   --sidebar: #FFFFFF;
-  --sidebar-foreground: #1E293B;
-  --sidebar-primary: #0F172A;
-  --sidebar-primary-foreground: #F8FAFC;
-  --sidebar-accent: #F1F5F9;
-  --sidebar-accent-foreground: #0F172A;
-  --sidebar-border: #E2E8F0;
-  --sidebar-ring: #3B82F6;
+  --sidebar-foreground: #16211D;
+  --sidebar-primary: #0F3D33;
+  --sidebar-primary-foreground: #FFFFFF;
+  --sidebar-accent: #E8EEEA;
+  --sidebar-accent-foreground: #16211D;
+  --sidebar-border: #CDD7D1;
+  --sidebar-ring: #0B6B57;
 }
 
 .dark {
-  --background: #0F172A;
-  --foreground: #E2E8F0;
-  --card: #1E293B;
-  --card-foreground: #E2E8F0;
-  --popover: #1E293B;
-  --popover-foreground: #E2E8F0;
-  --primary: #E2E8F0;
-  --primary-foreground: #0F172A;
-  --secondary: #1E293B;
-  --secondary-foreground: #E2E8F0;
-  --muted: #1E293B;
-  --muted-foreground: #94A3B8;
-  --accent: #3B82F6;
-  --accent-foreground: #FFFFFF;
-  --destructive: #EF4444;
-  --border: #334155;
-  --input: #334155;
-  --ring: #3B82F6;
-  --sidebar: #0F172A;
-  --sidebar-foreground: #CBD5E1;
-  --sidebar-primary: #E2E8F0;
-  --sidebar-primary-foreground: #0F172A;
-  --sidebar-accent: #1E293B;
-  --sidebar-accent-foreground: #E2E8F0;
-  --sidebar-border: #1E293B;
-  --sidebar-ring: #3B82F6;
+  --ink-navy: #E6EEEA;
+  --ink-blue: #5CC9AC;
+  --ink-green: #5FD08A;
+  --ink-amber: #FFB31A;
+  --ink-red: #FF8A7A;
+  --background: #0D1613;
+  --foreground: #E6EEEA;
+  --card: #14211D;
+  --card-foreground: #E6EEEA;
+  --popover: #14211D;
+  --popover-foreground: #E6EEEA;
+  --primary: #E6EEEA;
+  --primary-foreground: #16211D;
+  --secondary: #1C2C27;
+  --secondary-foreground: #E6EEEA;
+  --muted: #1C2C27;
+  --muted-foreground: #A3B5AD;
+  --accent: #1C2C27;
+  --accent-foreground: #E6EEEA;
+  --destructive: #FF8A7A;
+  --border: #2E413A;
+  --input: #3B5149;
+  --ring: #5CC9AC;
+  --sidebar: #0D1613;
+  --sidebar-foreground: #C9D6D0;
+  --sidebar-primary: #E6EEEA;
+  --sidebar-primary-foreground: #16211D;
+  --sidebar-accent: #1C2C27;
+  --sidebar-accent-foreground: #E6EEEA;
+  --sidebar-border: #2E413A;
+  --sidebar-ring: #5CC9AC;
+}
+
+.dark .bg-blue {
+  color: #FFFFFF;
+}
+
+/* On deep pine surfaces the action colour is the marigold signal. */
+.bg-navy .text-blue {
+  color: var(--color-signal);
+}
+.bg-navy .bg-blue {
+  background-color: var(--color-signal);
+  color: #16211D;
 }
 
 @layer base {
@@ -125,6 +157,18 @@
     @apply bg-background text-foreground;
   }
   html {
-    @apply font-sans scroll-smooth;
+    @apply font-sans;
+  }
+  h1,
+  h2 {
+    @apply tracking-tight text-balance;
+  }
+  li::marker {
+    font-variant-numeric: normal;
+  }
+  @media (prefers-reduced-motion: no-preference) {
+    html {
+      scroll-behavior: smooth;
+    }
   }
 }

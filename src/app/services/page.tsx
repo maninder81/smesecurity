@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
+import { PageHero } from "@/components/shared/PageHero";
 import Link from "next/link";
 import {
-  Shield,
   Wrench,
   FileSearch,
   ShieldCheck,
@@ -14,11 +14,7 @@ import {
   Fish,
   ShieldAlert,
   BarChart3,
-  ClipboardCheck,
-  Phone,
-  BookOpen,
   AlertTriangle,
-  Users,
   Repeat,
   Siren,
   Scale,
@@ -75,7 +71,7 @@ const retainerFeatures = [
     icon: Siren,
   },
   {
-    text: "Regulatory compliance advisory (NIST, ISO 27001, Essential Eight)",
+    text: "Regulatory compliance advisory (NIST, ISO 27001, Essential Eight and ASD Essentials)",
     icon: Scale,
   },
 ];
@@ -147,25 +143,10 @@ export default function ServicesPage() {
   return (
     <>
       {/* Hero */}
-      <section className="bg-navy relative overflow-hidden">
-        <div className="absolute inset-0 bg-[radial-gradient(ellipse_at_top_right,_var(--color-blue)_0%,_transparent_50%)] opacity-15" />
-        <div className="relative mx-auto max-w-7xl px-4 py-16 sm:px-6 sm:py-24 lg:px-8">
-          <div className="mx-auto max-w-3xl text-center">
-            <div className="mb-6 inline-flex items-center gap-2 rounded-full border border-blue/30 bg-blue/10 px-4 py-1.5 text-sm text-blue">
-              <Shield className="h-4 w-4" />
-              <span>Services for every stage of security maturity</span>
-            </div>
-            <h1 className="text-3xl font-bold tracking-tight text-white sm:text-4xl md:text-5xl">
-              Cybersecurity Services for{" "}
-              <span className="text-blue">SMEs</span>
-            </h1>
-            <p className="mt-6 text-lg leading-relaxed text-gray-300">
-              From free self-service tools to fully managed security retainers
-              — we meet you where you are and help you get where you need to be.
-            </p>
-          </div>
-        </div>
-      </section>
+      <PageHero
+        title="Help for businesses without a security team"
+        description="Attackers now have AI doing the legwork. Start with the free checks, then bring us in for an assessment, training or ongoing support when you need it."
+      />
 
       {/* Tiers */}
       <section className="bg-background py-16 sm:py-24">

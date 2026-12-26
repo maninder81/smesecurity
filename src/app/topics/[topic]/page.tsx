@@ -1,8 +1,10 @@
 import { notFound } from "next/navigation";
 import type { Metadata } from "next";
 import { ArticleCard } from "@/components/news/ArticleCard";
+import { HeadlineList, NoHeadlines } from "@/components/news/HeadlineList";
 import { Pagination } from "@/components/news/Pagination";
 import { TOPIC_SLUGS } from "@/lib/news/feeds";
+import { getLiveHeadlines } from "@/lib/news/headlines";
 import { getLatestArticles, getTopicBySlug } from "@/lib/news/queries";
 
 export function generateStaticParams() {
@@ -18,7 +20,7 @@ export async function generateMetadata({
   const topic = await getTopicBySlug(slug);
   if (!topic) return { title: "Topic not found" };
   return {
-    title: `${topic.name} — SME Security News`,
+    title: `${topic.name} news for small business`,
     description: topic.description ?? undefined,
   };
 }
@@ -38,11 +40,14 @@ export default async function TopicPage({
   if (!topic) notFound();
 
   const result = await getLatestArticles({ topic: slug, page });
+  const headlines =
+    result.articles.length === 0
+      ? await getLiveHeadlines({ topic: slug, limit: 20 })
+      : [];
 
   return (
     <div className="mx-auto max-w-7xl px-4 py-12 sm:px-6 lg:px-8">
-      <p className="text-sm font-semibold uppercase tracking-wider text-blue">Topic</p>
-      <h1 className="mt-1 text-3xl font-bold text-foreground sm:text-4xl">
+      <h1 className="text-4xl font-extrabold tracking-[-0.03em] text-foreground sm:text-5xl">
         {topic.name}
       </h1>
       {topic.description && (
@@ -52,15 +57,16 @@ export default async function TopicPage({
       )}
 
       {result.articles.length === 0 ? (
-        <div className="mt-10 rounded-xl border border-border bg-card p-12 text-center">
-          <h2 className="text-xl font-semibold text-foreground">
-            No coverage yet
+        <section className="mt-10 max-w-3xl">
+          <h2 className="border-b-2 border-foreground pb-3 text-2xl font-extrabold">
+            Live headlines
           </h2>
-          <p className="mt-2 text-muted-foreground">
-            Our news desk hasn&apos;t published any {topic.name.toLowerCase()} stories
-            yet — check back soon.
-          </p>
-        </div>
+          {headlines.length > 0 ? (
+            <HeadlineList headlines={headlines} />
+          ) : (
+            <NoHeadlines />
+          )}
+        </section>
       ) : (
         <div className="mt-10 grid gap-6 sm:grid-cols-2 lg:grid-cols-3">
           {result.articles.map((article) => (

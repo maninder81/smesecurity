@@ -14,6 +14,16 @@ bankinfosecurity.com information architecture, focused on SMEs.
 | Membership | `/register`, `/login`, `/account` | Free Supabase-auth membership; gates premium analysis |
 | Resources | `/resources` | Policy templates behind email capture |
 
+## Threats, headlines and look
+
+- `src/lib/threats.ts` holds the seven threats, their sources and the home page
+  story. Check the facts and the review date there when new reports come out.
+- `src/lib/news/headlines.ts` shows live headlines (title, source, date, link)
+  straight from the public feeds, AI stories first. They fill the news pages
+  until the news engine below has published stories of its own.
+- Colours are set in `src/app/globals.css`. The names `navy` and `blue` are
+  historic: they are now deep green and action green.
+
 ## News engine
 
 RSS feeds (BleepingComputer, The Hacker News, Krebs, SecurityWeek, Help Net

@@ -28,7 +28,7 @@ export default async function OgImage({ params }: { params: { slug: string } }) 
           display: "flex",
           flexDirection: "column",
           justifyContent: "space-between",
-          backgroundColor: "#0F172A",
+          backgroundColor: "#0F3D33",
           padding: 64,
           fontFamily: "sans-serif",
         }}
@@ -49,7 +49,7 @@ export default async function OgImage({ params }: { params: { slug: string } }) 
               display: "flex",
               fontSize: 34,
               fontWeight: 700,
-              color: "#3B82F6",
+              color: "#FFB31A",
               marginLeft: -12,
             }}
           >

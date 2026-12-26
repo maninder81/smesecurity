@@ -1,12 +1,12 @@
 import type { Metadata } from "next";
-import { Inter, JetBrains_Mono } from "next/font/google";
+import { JetBrains_Mono, Schibsted_Grotesk } from "next/font/google";
 import "./globals.css";
 import { Header } from "@/components/layout/Header";
 import { Footer } from "@/components/layout/Footer";
 import { PublicChrome } from "@/components/layout/PublicChrome";
 import { ThemeProvider } from "@/components/providers/ThemeProvider";
 
-const inter = Inter({
+const schibsted = Schibsted_Grotesk({
   variable: "--font-sans",
   subsets: ["latin"],
 });
@@ -18,12 +18,15 @@ const jetbrainsMono = JetBrains_Mono({
 
 export const metadata: Metadata = {
   title: {
-    default: "SME Security — Cybersecurity Made Simple for SMEs",
+    default: "SME Security: defend your small business against AI-assisted attacks",
     template: "%s | SME Security",
   },
   description:
-    "Free cybersecurity tools, threat intelligence, and expert guidance — built for small and medium businesses that don't have a security team.",
+    "The latest AI-assisted cyber threats, what they mean for small and medium businesses, what to do about them, and 14 free security checks.",
   keywords: [
+    "AI cyber attacks small business",
+    "AI phishing",
+    "deepfake voice scam",
     "SME cybersecurity",
     "small business cyber security",
     "cybersecurity for small business",
@@ -38,15 +41,15 @@ export const metadata: Metadata = {
     type: "website",
     locale: "en",
     siteName: "SME Security",
-    title: "SME Security — Cybersecurity Made Simple for SMEs",
+    title: "SME Security: defend your small business against AI-assisted attacks",
     description:
-      "Free cybersecurity tools, threat intelligence, and expert guidance for SMEs.",
+      "The latest AI-assisted cyber threats, what to do about them, and 14 free security checks for small business.",
   },
   twitter: {
     card: "summary_large_image",
-    title: "SME Security — Cybersecurity Made Simple for SMEs",
+    title: "SME Security: defend your small business against AI-assisted attacks",
     description:
-      "Free cybersecurity tools, threat intelligence, and expert guidance for SMEs.",
+      "The latest AI-assisted cyber threats, what to do about them, and 14 free security checks for small business.",
   },
   robots: {
     index: true,
@@ -59,9 +62,8 @@ const organizationSchema = {
   "@type": "Organization",
   name: "SME Security",
   url: "https://smesecurity.com",
-  logo: "https://smesecurity.com/logo.png",
   description:
-    "Free cybersecurity tools, threat intelligence, and expert guidance built for small and medium businesses.",
+    "Plain-English news, guidance and free security checks that help small and medium businesses deal with AI-assisted cyber attacks.",
   contactPoint: {
     "@type": "ContactPoint",
     email: "hello@smesecurity.com",
@@ -84,7 +86,7 @@ export default function RootLayout({
         />
       </head>
       <body
-        className={`${inter.variable} ${jetbrainsMono.variable} font-sans antialiased`}
+        className={`${schibsted.variable} ${jetbrainsMono.variable} font-sans antialiased`}
       >
         <ThemeProvider>
           <PublicChrome>

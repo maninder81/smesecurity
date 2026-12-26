@@ -2,6 +2,7 @@ import Link from "next/link";
 import { ArrowLeft } from "lucide-react";
 import { buttonVariants } from "@/components/ui/button-variants";
 import { cn } from "@/lib/utils";
+import { RelatedThreats } from "@/components/threats/RelatedThreats";
 
 interface ToolLayoutProps {
   title: string;
@@ -18,7 +19,7 @@ export function ToolLayout({ title, description, whatItChecks, children }: ToolL
         className="mb-6 inline-flex items-center gap-1 text-sm text-muted-foreground hover:text-navy"
       >
         <ArrowLeft className="h-4 w-4" />
-        Back to Tools
+        All free tools
       </Link>
 
       <div className="mb-8">
@@ -29,9 +30,11 @@ export function ToolLayout({ title, description, whatItChecks, children }: ToolL
       {children}
 
       <div className="mt-12 rounded-xl border bg-card p-6">
-        <h2 className="text-lg font-semibold text-navy">What This Checks</h2>
+        <h2 className="text-lg font-semibold text-navy">What this checks</h2>
         <p className="mt-2 text-muted-foreground">{whatItChecks}</p>
       </div>
+
+      <RelatedThreats />
 
       <div className="mt-8 rounded-xl bg-blue/5 border border-blue/20 p-6 text-center">
         <h3 className="text-lg font-semibold text-navy">
@@ -40,7 +43,7 @@ export function ToolLayout({ title, description, whatItChecks, children }: ToolL
         <p className="mt-1 text-muted-foreground">
           Our experts can perform a thorough review and provide a detailed remediation plan.
         </p>
-        <Link href="/contact" className={cn(buttonVariants(), "mt-4 bg-blue hover:bg-blue/90")}>
+        <Link href="/contact" className={cn(buttonVariants(), "mt-4 bg-blue text-white hover:bg-blue/90")}>
           Talk to Our Team
         </Link>
       </div>

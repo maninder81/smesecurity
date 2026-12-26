@@ -11,7 +11,7 @@ interface ScoreRingProps {
 
 function getColor(percentage: number): string {
   if (percentage >= 80) return "#10B981";
-  if (percentage >= 60) return "#3B82F6";
+  if (percentage >= 60) return "#0B6B57";
   if (percentage >= 40) return "#F59E0B";
   return "#EF4444";
 }

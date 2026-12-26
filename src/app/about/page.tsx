@@ -1,15 +1,13 @@
 import type { Metadata } from "next";
-import Link from "next/link";
+import { PageHero } from "@/components/shared/PageHero";
 import {
   Shield,
   ShieldCheck,
   Lightbulb,
   Handshake,
-  ArrowRight,
   Building2,
   Users,
 } from "lucide-react";
-import { Button } from "@/components/ui/button";
 import {
   Card,
   CardContent,
@@ -64,21 +62,10 @@ export default function AboutPage() {
   return (
     <>
       {/* Hero */}
-      <section className="bg-navy relative overflow-hidden">
-        <div className="absolute inset-0 bg-[radial-gradient(ellipse_at_top_right,_var(--color-blue)_0%,_transparent_50%)] opacity-15" />
-        <div className="relative mx-auto max-w-7xl px-4 py-16 sm:px-6 sm:py-24 lg:px-8">
-          <div className="mx-auto max-w-3xl text-center">
-            <h1 className="text-3xl font-bold tracking-tight text-white sm:text-4xl md:text-5xl">
-              About <span className="text-blue">SME Security</span>
-            </h1>
-            <p className="mt-6 text-lg leading-relaxed text-gray-300">
-              We are on a mission to democratise cybersecurity for small and
-              medium businesses worldwide — because every organisation deserves
-              protection, regardless of size or budget.
-            </p>
-          </div>
-        </div>
-      </section>
+      <PageHero
+        title="Security help for businesses without a security team"
+        description="AI has made attacks on small businesses cheaper and more convincing. We explain what is happening in plain English, and help you do something about it."
+      />
 
       {/* Mission */}
       <section className="bg-background py-16 sm:py-24">

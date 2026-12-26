@@ -63,15 +63,15 @@ function welcomeEmailHtml(): string {
   <div style="max-width: 560px; margin: 0 auto; background: #fff; border-radius: 12px; overflow: hidden; box-shadow: 0 1px 3px rgba(0,0,0,0.1);">
 
     <!-- Header -->
-    <div style="background: #0F172A; padding: 32px 40px; text-align: center;">
-      <p style="color: #3B82F6; font-size: 22px; font-weight: 700; margin: 0;">
+    <div style="background: #0F3D33; padding: 32px 40px; text-align: center;">
+      <p style="color: #FFB31A; font-size: 22px; font-weight: 700; margin: 0;">
         🛡️ SME<span style="color: #fff;">Security</span>
       </p>
     </div>
 
     <!-- Body -->
     <div style="padding: 40px;">
-      <h1 style="color: #0F172A; font-size: 22px; font-weight: 700; margin: 0 0 12px;">
+      <h1 style="color: #0F3D33; font-size: 22px; font-weight: 700; margin: 0 0 12px;">
         You're in — welcome aboard.
       </h1>
       <p style="color: #64748b; font-size: 15px; line-height: 1.6; margin: 0 0 20px;">
@@ -85,14 +85,14 @@ function welcomeEmailHtml(): string {
       </p>
 
       <a href="https://smesecurity.com/tools"
-         style="display: inline-block; background: #3B82F6; color: #fff; font-size: 14px; font-weight: 600; padding: 12px 24px; border-radius: 8px; text-decoration: none;">
+         style="display: inline-block; background: #0B6B57; color: #fff; font-size: 14px; font-weight: 600; padding: 12px 24px; border-radius: 8px; text-decoration: none;">
         → Run a Free Security Check
       </a>
     </div>
 
     <!-- What to expect -->
     <div style="background: #f8fafc; padding: 28px 40px; border-top: 1px solid #e2e8f0;">
-      <p style="color: #0F172A; font-size: 14px; font-weight: 600; margin: 0 0 12px;">What you'll receive:</p>
+      <p style="color: #0F3D33; font-size: 14px; font-weight: 600; margin: 0 0 12px;">What you'll receive:</p>
       <ul style="color: #64748b; font-size: 14px; line-height: 1.8; margin: 0; padding-left: 20px;">
         <li>Weekly threat alerts relevant to your industry</li>
         <li>Practical guides (no jargon)</li>

@@ -3,7 +3,7 @@
 import { useState } from "react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
-import { Mail, CheckCircle, Loader2 } from "lucide-react";
+import { CheckCircle, Loader2 } from "lucide-react";
 
 export function NewsletterSignup() {
   const [email, setEmail] = useState("");
@@ -34,47 +34,52 @@ export function NewsletterSignup() {
   }
 
   return (
-    <section className="bg-navy py-16">
-      <div className="mx-auto max-w-2xl px-4 text-center">
-        <Mail className="mx-auto h-10 w-10 text-blue" />
-        <h2 className="mt-4 text-2xl font-bold text-white sm:text-3xl">
-          Stay Ahead of Cyber Threats
-        </h2>
-        <p className="mt-2 text-gray-400">
-          Get weekly threat alerts and SME security tips — free.
+    <div className="text-white">
+      <h2 className="text-2xl font-extrabold sm:text-3xl">New threats, in plain English</h2>
+      {status === "success" ? (
+        <p role="status" className="mt-4 flex items-center gap-2 text-lg font-semibold">
+          <CheckCircle className="h-5 w-5 text-signal" />
+          You&apos;re subscribed.
         </p>
-        {status === "success" ? (
-          <div className="mt-6 flex items-center justify-center gap-2 text-green">
-            <CheckCircle className="h-5 w-5" />
-            <span>You&apos;re subscribed!</span>
-          </div>
-        ) : (
-          <form onSubmit={handleSubmit} className="mt-6 flex gap-2 sm:mx-auto sm:max-w-md">
+      ) : (
+        <form onSubmit={handleSubmit} className="mt-3 max-w-lg">
+          <label htmlFor="newsletter-email" className="text-white/80">
+            Get an email when there is something worth acting on.
+          </label>
+          <div className="mt-3 flex flex-wrap gap-2.5">
             <Input
+              id="newsletter-email"
               type="email"
+              autoComplete="email"
               placeholder="you@company.com"
               value={email}
               onChange={(e) => setEmail(e.target.value)}
               required
-              className="bg-white/10 border-white/20 text-white placeholder:text-gray-500"
+              aria-label="Your email address"
+              className="h-12 min-w-0 flex-[1_1_14rem] border-0 bg-white text-lg text-[#16211D] placeholder:text-[#4C5B54] dark:bg-white"
             />
             <Button
               type="submit"
               disabled={status === "loading"}
-              className="bg-blue hover:bg-blue/90 shrink-0"
+              className="h-12 bg-signal px-6 text-lg font-bold text-[#16211D] hover:bg-[#FFC44D]"
             >
               {status === "loading" ? (
-                <Loader2 className="h-4 w-4 animate-spin" />
+                <>
+                  <Loader2 className="h-5 w-5 animate-spin" />
+                  <span className="sr-only">Subscribing</span>
+                </>
               ) : (
                 "Subscribe"
               )}
             </Button>
-          </form>
-        )}
-        {status === "error" && (
-          <p role="alert" className="mt-2 text-sm text-red">{errorMessage}</p>
-        )}
-      </div>
-    </section>
+          </div>
+        </form>
+      )}
+      {status === "error" && (
+        <p role="alert" className="mt-3 font-semibold text-signal">
+          {errorMessage}
+        </p>
+      )}
+    </div>
   );
 }

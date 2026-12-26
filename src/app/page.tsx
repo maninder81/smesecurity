@@ -1,301 +1,291 @@
 import Link from "next/link";
-import {
-  ArrowRight,
-  BarChart3,
-  ClipboardCheck,
-  Fish,
-  Globe,
-  KeyRound,
-  Mail,
-  Shield,
-  ShieldAlert,
-} from "lucide-react";
-import { buttonVariants } from "@/components/ui/button-variants";
-import { ArticleCard } from "@/components/news/ArticleCard";
 import { ArticleListItem } from "@/components/news/ArticleListItem";
+import { HeadlineList, NoHeadlines } from "@/components/news/HeadlineList";
 import { TopStory } from "@/components/news/TopStory";
 import { NewsletterSignup } from "@/components/shared/NewsletterSignup";
-import { cn } from "@/lib/utils";
-import {
-  getAnalysisPicks,
-  getLatestArticles,
-  getTopStory,
-  type Article,
-} from "@/lib/news/queries";
+import { GetHelp } from "@/components/threats/GetHelp";
+import { ThreatList } from "@/components/threats/ThreatList";
+import { getLiveHeadlines } from "@/lib/news/headlines";
+import { getLatestArticles, getTopStory } from "@/lib/news/queries";
+import { BRIEFING } from "@/lib/threats";
 
 export const revalidate = 300;
 
-const featuredTools = [
+const heading =
+  "text-3xl font-extrabold leading-[1.1] tracking-[-0.03em] sm:text-4xl lg:text-[2.6rem]";
+const textLink = "font-semibold text-blue underline-offset-4 hover:underline";
+
+const facts = [
   {
-    name: "Email Security Checker",
-    slug: "email-security-checker",
-    description: "Check SPF, DKIM, and DMARC on your domain.",
-    icon: Mail,
+    figure: "A$55,400",
+    text: "Average loss a small Australian business reports from one cybercrime.",
+    source: "ASD figures via business.gov.au, October 2026",
+    url: "https://business.gov.au/news/annual-cyber-threat-report-2025-26",
   },
   {
-    name: "Website Security Scanner",
-    slug: "website-security-scanner",
-    description: "Scan for SSL issues and missing security headers.",
-    icon: Globe,
+    figure: "22,364",
+    text: "AI-related complaints made to the FBI in 2025, with losses of nearly US$893 million.",
+    source: "FBI, April 2026",
+    url: "https://www.fbi.gov/news/press-releases/cryptocurrency-and-ai-scams-bilk-americans-of-billions",
   },
   {
-    name: "Data Breach Checker",
-    slug: "data-breach-checker",
-    description: "See if your email or domain is in known breaches.",
-    icon: ShieldAlert,
-  },
-  {
-    name: "Cyber Risk Score",
-    slug: "cyber-risk-score",
-    description: "A quick read on your overall cyber risk posture.",
-    icon: BarChart3,
+    figure: "Months to hours",
+    text: "How far AI has cut the time attackers need to use a known software flaw.",
+    source: "Verizon breach report, May 2026",
+    url: "https://www.verizon.com/about/news/breach-industry-wide-dbir-finds",
   },
 ];
 
-function TopicStrip({ title, slug, articles }: { title: string; slug: string; articles: Article[] }) {
-  if (articles.length === 0) return null;
+const checks = [
+  { q: "Could someone send email that looks like it is from us?", tool: "Email Spoofing Tester", slug: "spoof-test" },
+  { q: "Is our website easy to break into?", tool: "Website Security Scanner", slug: "website-security-scanner" },
+  { q: "Would our staff spot a fake?", tool: "Phishing Quiz", slug: "phishing-quiz" },
+  { q: "Are there known holes in what we run?", tool: "Vulnerability Scanner", slug: "vulnerability-scanner" },
+  { q: "Is our WordPress site safe?", tool: "WordPress Scanner", slug: "wordpress-scanner" },
+  { q: "Where do we even start?", tool: "Cyber Risk Score", slug: "cyber-risk-score" },
+];
+
+const thisWeek = [
+  "Turn on automatic updates for every computer, phone and website plugin.",
+  "Switch on multi-factor login or passkeys for email first, then banking and admin accounts.",
+  "Agree that any change of bank details is confirmed by a phone call to a known number.",
+  "Take down old websites, and remove logins nobody uses.",
+  "Restore one file from your backup, to prove that it works.",
+];
+
+function Marker({ n }: { n: number }) {
   return (
-    <div>
-      <div className="flex items-center justify-between">
-        <h2 className="text-xl font-bold text-foreground">{title}</h2>
-        <Link
-          href={`/topics/${slug}`}
-          className="inline-flex items-center gap-1 text-sm font-medium text-blue hover:underline"
-        >
-          More <ArrowRight className="h-3 w-3" />
-        </Link>
+    <strong className="ml-1 inline-grid size-6 place-items-center rounded-full bg-signal align-text-bottom text-sm text-[#16211D]">
+      <span className="sr-only">Clue </span>
+      {n}
+    </strong>
+  );
+}
+
+function FakeEmail() {
+  return (
+    <figure>
+      <div className="rounded-lg bg-white p-6 text-[#16211D] sm:p-7">
+        <p className="text-lg font-bold">Updated bank details for invoice 2281</p>
+        <p className="mt-1 border-b border-[#CDD7D1] pb-4 text-[#4C5B54] [overflow-wrap:anywhere]">
+          Dana, Harbour Print &lt;accounts@harbour-prlnt.example&gt;
+          <Marker n={1} />
+        </p>
+        <p className="mt-4">
+          Hi Sam, thanks again for the quick turnaround on the March brochures.
+        </p>
+        <p className="mt-3">
+          We have moved banks, so please use the new account on the attached
+          invoice.
+          <Marker n={2} />
+        </p>
+        <p className="mt-3">
+          Could you get it through before 3 pm today? I&apos;m in meetings, so
+          email is best.
+          <Marker n={3} />
+        </p>
       </div>
-      <div className="mt-4 grid gap-6 sm:grid-cols-2 lg:grid-cols-4">
-        {articles.map((a) => (
-          <ArticleCard key={a.id} article={a} />
-        ))}
-      </div>
-    </div>
+      <figcaption className="mt-4 text-white/85">
+        <ol className="grid gap-x-6 gap-y-2 sm:grid-cols-3">
+          <li><strong className="text-signal">1</strong> One letter is wrong in the address.</li>
+          <li><strong className="text-signal">2</strong> New bank details, by email only.</li>
+          <li><strong className="text-signal">3</strong> A deadline, and a reason not to call.</li>
+        </ol>
+        <p className="mt-3 font-semibold text-white">
+          We made this one up. The clues are real: call the supplier on a number
+          you already have.
+        </p>
+      </figcaption>
+    </figure>
   );
 }
 
 export default async function Home() {
-  const [topStory, latest, ransomware, phishing, analysis] = await Promise.all([
+  const [topStory, latest, headlines] = await Promise.all([
     getTopStory(),
-    getLatestArticles({ limit: 14 }),
-    getLatestArticles({ topic: "ransomware", limit: 4 }),
-    getLatestArticles({ topic: "phishing-email", limit: 4 }),
-    getAnalysisPicks(3),
+    getLatestArticles({ limit: 6 }),
+    getLiveHeadlines({ limit: 6 }),
   ]);
-
-  const rail = latest.articles
-    .filter((a) => a.id !== topStory?.id)
-    .slice(0, 4);
-  const grid = latest.articles
-    .filter((a) => a.id !== topStory?.id)
-    .slice(4, 13);
-
-  const hasNews = Boolean(topStory);
+  const rail = latest.articles.filter((a) => a.id !== topStory?.id).slice(0, 5);
 
   return (
     <>
-      {/* ── Top story module (or hero fallback while feed is empty) ── */}
-      {hasNews ? (
-        <section className="bg-background py-10">
-          <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
-            <div className="mb-6 flex flex-wrap items-end justify-between gap-2">
-              <div>
-                <h1 className="text-2xl font-bold text-foreground sm:text-3xl">
-                  Cybersecurity news for SMEs
-                </h1>
-                <p className="mt-1 text-muted-foreground">
-                  What happened, who&apos;s affected, and what your business should do.
-                </p>
-              </div>
+      <section className="bg-navy text-white">
+        <div className="mx-auto grid max-w-7xl items-center gap-12 px-4 py-14 sm:px-6 sm:py-20 lg:grid-cols-2 lg:gap-14 lg:px-8">
+          <div>
+            <h1 className="text-[2.6rem] font-extrabold leading-[1.02] tracking-[-0.035em] sm:text-6xl lg:text-[3.5rem]">
+              <span className="block">The email is perfect.</span>{" "}
+              <span className="block">That is the problem.</span>
+            </h1>
+            <p className="mt-6 max-w-xl text-lg text-white/80 sm:text-xl">
+              Criminals now use AI to write the email, clone the voice and find
+              the hole in your website. See what is happening, what it means for
+              a small business, and what to do about it.
+            </p>
+            <div className="mt-8 flex flex-wrap items-center gap-x-7 gap-y-3">
               <Link
-                href="/news"
-                className="inline-flex items-center gap-1 text-sm font-medium text-blue hover:underline"
+                href="/threats"
+                className="rounded-md bg-signal px-6 py-3.5 text-lg font-bold text-[#16211D] transition-colors hover:bg-[#FFC44D]"
               >
-                All news <ArrowRight className="h-3 w-3" />
+                See the top threats
+              </Link>
+              <Link
+                href="/tools"
+                className="py-3 text-lg font-semibold underline underline-offset-4 hover:decoration-signal"
+              >
+                Check your business free
               </Link>
             </div>
-            <div className="grid gap-8 lg:grid-cols-3">
-              <div className="lg:col-span-2">{topStory && <TopStory article={topStory} />}</div>
-              <div className="rounded-xl border border-border bg-card px-5 py-2">
-                {rail.map((a) => (
-                  <ArticleListItem key={a.id} article={a} />
-                ))}
-              </div>
-            </div>
           </div>
-        </section>
-      ) : (
-        <section className="bg-navy relative overflow-hidden">
-          <div className="absolute inset-0 bg-[radial-gradient(ellipse_at_top_right,_var(--color-blue)_0%,_transparent_50%)] opacity-15" />
-          <div className="relative mx-auto max-w-7xl px-4 py-20 sm:px-6 lg:px-8">
-            <div className="mx-auto max-w-3xl text-center">
-              <div className="mb-6 inline-flex items-center gap-2 rounded-full border border-blue/30 bg-blue/10 px-4 py-1.5 text-sm text-blue">
-                <Shield className="h-4 w-4" />
-                <span>Cybersecurity news &amp; tools for SMEs</span>
-              </div>
-              <h1 className="text-3xl font-bold tracking-tight text-white sm:text-4xl md:text-5xl">
-                Cybersecurity Made Simple for <span className="text-blue">SMEs</span>
-              </h1>
-              <p className="mt-6 text-lg leading-relaxed text-gray-300">
-                Daily security news with a plain-English SME angle, free scanning
-                tools, and a lightweight GRC platform — built for businesses
-                without a security team.
-              </p>
-              <div className="mt-10 flex flex-col items-center gap-4 sm:flex-row sm:justify-center">
-                <Link
-                  href="/news"
-                  className={cn(
-                    buttonVariants({ size: "lg" }),
-                    "h-12 bg-blue px-8 text-base font-semibold text-white hover:bg-blue/90"
-                  )}
-                >
-                  Read the News <ArrowRight className="ml-2 h-4 w-4" />
-                </Link>
-                <Link
-                  href="/tools"
-                  className={cn(
-                    buttonVariants({ variant: "outline", size: "lg" }),
-                    "h-12 border-white/20 bg-transparent px-8 text-base font-semibold text-white hover:bg-white/10 hover:text-white"
-                  )}
-                >
-                  Try the Free Tools
-                </Link>
-              </div>
-            </div>
-          </div>
-        </section>
-      )}
-
-      {/* ── Latest news grid ── */}
-      {grid.length > 0 && (
-        <section className="bg-muted/50 py-12">
-          <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
-            <div className="flex items-center justify-between">
-              <h2 className="text-xl font-bold text-foreground">Latest news</h2>
-              <Link
-                href="/news"
-                className="inline-flex items-center gap-1 text-sm font-medium text-blue hover:underline"
-              >
-                All news <ArrowRight className="h-3 w-3" />
-              </Link>
-            </div>
-            <div className="mt-4 grid gap-6 sm:grid-cols-2 lg:grid-cols-3">
-              {grid.map((a) => (
-                <ArticleCard key={a.id} article={a} />
-              ))}
-            </div>
-          </div>
-        </section>
-      )}
-
-      {/* ── Topic strips ── */}
-      {(ransomware.articles.length > 0 || phishing.articles.length > 0) && (
-        <section className="bg-background py-12">
-          <div className="mx-auto max-w-7xl space-y-12 px-4 sm:px-6 lg:px-8">
-            <TopicStrip title="Ransomware" slug="ransomware" articles={ransomware.articles} />
-            <TopicStrip
-              title="Phishing & Email"
-              slug="phishing-email"
-              articles={phishing.articles}
-            />
-          </div>
-        </section>
-      )}
-
-      {/* ── Analysis & guides ── */}
-      {analysis.length > 0 && (
-        <section className="bg-muted/50 py-12">
-          <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
-            <div className="flex items-center justify-between">
-              <h2 className="text-xl font-bold text-foreground">Analysis &amp; guides</h2>
-              <Link
-                href="/news?type=analysis"
-                className="inline-flex items-center gap-1 text-sm font-medium text-blue hover:underline"
-              >
-                More <ArrowRight className="h-3 w-3" />
-              </Link>
-            </div>
-            <div className="mt-4 grid gap-6 sm:grid-cols-2 lg:grid-cols-3">
-              {analysis.map((a) => (
-                <ArticleCard key={a.id} article={a} />
-              ))}
-            </div>
-          </div>
-        </section>
-      )}
-
-      {/* ── Tools promo strip ── */}
-      <section className="bg-navy py-14">
-        <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
-          <div className="flex flex-col gap-2 sm:flex-row sm:items-end sm:justify-between">
-            <div>
-              <h2 className="text-2xl font-bold text-white">
-                Don&apos;t just read about threats — check your exposure
-              </h2>
-              <p className="mt-2 text-gray-300">
-                14 free security tools. No sign-up, results in under 30 seconds.
-              </p>
-            </div>
-            <Link
-              href="/tools"
-              className="inline-flex items-center gap-1 text-sm font-semibold text-blue hover:underline"
-            >
-              All 14 free tools <ArrowRight className="h-3 w-3" />
-            </Link>
-          </div>
-          <div className="mt-8 grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
-            {featuredTools.map((tool) => {
-              const Icon = tool.icon;
-              return (
-                <Link
-                  key={tool.slug}
-                  href={`/tools/${tool.slug}`}
-                  className="group rounded-xl border border-white/10 bg-white/5 p-5 transition-colors hover:bg-white/10"
-                >
-                  <div className="flex h-10 w-10 items-center justify-center rounded-lg bg-blue/20 text-blue transition-colors group-hover:bg-blue group-hover:text-white">
-                    <Icon className="h-5 w-5" />
-                  </div>
-                  <h3 className="mt-3 font-semibold text-white">{tool.name}</h3>
-                  <p className="mt-1 text-sm text-gray-400">{tool.description}</p>
-                </Link>
-              );
-            })}
-          </div>
+          <FakeEmail />
         </div>
       </section>
 
-      {/* ── GRC promo ── */}
-      <section className="bg-background py-12">
-        <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
-          <div className="flex flex-col items-start gap-6 rounded-xl border border-border bg-card p-8 sm:flex-row sm:items-center sm:justify-between">
-            <div className="flex items-start gap-4">
-              <div className="flex h-12 w-12 shrink-0 items-center justify-center rounded-lg bg-green/10 text-green">
-                <ClipboardCheck className="h-6 w-6" />
-              </div>
-              <div>
-                <h2 className="text-xl font-bold text-foreground">
-                  TrustGRC — compliance without the consultants
-                </h2>
-                <p className="mt-1 text-muted-foreground">
-                  Track controls, risks, and evidence against Essential Eight,
-                  ISO 27001, and more. Built for SMEs, free to try in demo mode.
-                </p>
-              </div>
+      <section aria-label="Key figures" className="border-b bg-card">
+        <dl className="mx-auto grid max-w-7xl gap-8 px-4 py-10 sm:px-6 md:grid-cols-3 md:gap-12 lg:px-8">
+          {facts.map((f) => (
+            <div key={f.figure}>
+              <dt className="text-[2.4rem] font-extrabold leading-tight tracking-[-0.03em]">
+                {f.figure}
+              </dt>
+              <dd className="mt-1">
+                {f.text}{" "}
+                <a
+                  href={f.url}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="mt-1 block text-sm text-blue underline underline-offset-4"
+                >
+                  {f.source}
+                </a>
+              </dd>
             </div>
-            <Link
-              href="/grc"
-              className={cn(buttonVariants(), "shrink-0 bg-green text-white hover:bg-green/90")}
-            >
-              Explore TrustGRC <ArrowRight className="ml-2 h-4 w-4" />
+          ))}
+        </dl>
+      </section>
+
+      <section className="mx-auto max-w-7xl px-4 py-16 sm:px-6 sm:py-20 lg:px-8">
+        <div className="mb-8 flex flex-wrap items-end justify-between gap-x-10 gap-y-3">
+          <h2 className={`${heading} max-w-2xl`}>
+            Seven threats, in the order we would tackle them
+          </h2>
+          <Link href="/threats" className={`${textLink} py-2`}>
+            All threats and fixes
+          </Link>
+        </div>
+        <ThreatList />
+      </section>
+
+      <section className="border-y bg-card">
+        <div className="mx-auto grid max-w-7xl gap-12 px-4 py-16 sm:px-6 sm:py-20 lg:grid-cols-2 lg:gap-16 lg:px-8">
+          <div>
+            <h2 className={heading}>Latest news</h2>
+            {topStory ? (
+              <div className="mt-6">
+                <TopStory article={topStory} />
+              </div>
+            ) : (
+              <div className="mt-6">
+                <a
+                  href={BRIEFING.url}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="text-2xl font-bold leading-snug tracking-tight decoration-signal decoration-2 underline-offset-4 hover:underline sm:text-[1.75rem]"
+                >
+                  {BRIEFING.title}
+                </a>
+                <p className="mt-2 text-sm text-muted-foreground">
+                  {BRIEFING.source}, {BRIEFING.date}
+                </p>
+                <div className="mt-5 rounded-lg bg-muted p-5 text-lg">
+                  <p>
+                    <strong>What it means for you:</strong> {BRIEFING.meaning}
+                  </p>
+                  <Link
+                    href={`/threats/${BRIEFING.threat}`}
+                    className={`${textLink} mt-3 inline-block`}
+                  >
+                    What to do about suppliers
+                  </Link>
+                </div>
+              </div>
+            )}
+          </div>
+          <div>
+            {rail.length > 0 ? (
+              rail.map((a) => <ArticleListItem key={a.id} article={a} />)
+            ) : headlines.length > 0 ? (
+              <HeadlineList headlines={headlines} />
+            ) : (
+              <NoHeadlines />
+            )}
+            <Link href="/news" className={`${textLink} mt-3 inline-block py-2`}>
+              More headlines
             </Link>
           </div>
         </div>
       </section>
 
-      {/* ── Newsletter ── */}
-      <div id="newsletter">
-        <NewsletterSignup />
-      </div>
+      <section className="mx-auto grid max-w-7xl gap-10 px-4 py-16 sm:px-6 sm:py-20 lg:grid-cols-[1fr_1.7fr] lg:gap-16 lg:px-8">
+        <div>
+          <h2 className={heading}>What worries you most?</h2>
+          <p className="mt-4 max-w-sm text-lg text-muted-foreground">
+            Pick the closest one. Each check is free and needs no account.
+          </p>
+          <Link href="/tools" className={`${textLink} mt-3 inline-block py-2`}>
+            All 14 free tools
+          </Link>
+        </div>
+        <ul className="grid gap-3 sm:grid-cols-2">
+          {checks.map((c) => (
+            <li key={c.slug}>
+              <Link
+                href={`/tools/${c.slug}`}
+                className="block h-full rounded-lg border bg-card p-5 transition-colors hover:border-blue"
+              >
+                <span className="block text-lg font-semibold leading-snug">{c.q}</span>
+                <span className="mt-1.5 block font-semibold text-blue">{c.tool}</span>
+              </Link>
+            </li>
+          ))}
+        </ul>
+      </section>
+
+      <section className="bg-signal text-[#16211D]">
+        <div className="mx-auto grid max-w-7xl gap-8 px-4 py-14 sm:px-6 sm:py-16 lg:grid-cols-[1fr_1.7fr] lg:gap-16 lg:px-8">
+          <h2 className={heading}>Five things to do this week</h2>
+          <ol className="list-decimal space-y-3 pl-6 text-lg font-medium sm:text-xl">
+            {thisWeek.map((s) => (
+              <li key={s} className="pl-1">
+                {s}
+              </li>
+            ))}
+          </ol>
+        </div>
+      </section>
+
+      <section className="mx-auto max-w-7xl px-4 py-14 sm:px-6 lg:px-8">
+        <h2 className="text-2xl font-extrabold sm:text-3xl">
+          Need to prove it to a customer or insurer?
+        </h2>
+        <p className="mt-3 max-w-2xl text-lg text-muted-foreground">
+          TrustGRC keeps your controls, risks and evidence in one place, against
+          frameworks such as the Essential Eight and ISO 27001. You can try the
+          demo free.
+        </p>
+        <Link href="/grc" className={`${textLink} mt-3 inline-block py-2 text-lg`}>
+          Look at TrustGRC
+        </Link>
+      </section>
+
+      <section className="bg-navy text-white">
+        <div className="mx-auto grid max-w-7xl gap-12 px-4 py-14 sm:px-6 sm:py-16 lg:grid-cols-2 lg:gap-16 lg:px-8">
+          <GetHelp />
+          <div id="newsletter" className="scroll-mt-24">
+            <NewsletterSignup />
+          </div>
+        </div>
+      </section>
     </>
   );
 }
