@@ -65,5 +65,73 @@ export const TOPIC_SLUGS = [
 
 export type TopicSlug = (typeof TOPIC_SLUGS)[number];
 
+/**
+ * Fallback topic list, mirroring the `topics` rows seeded by migration 003.
+ * Used when the table is empty or unreachable so topic links never 404.
+ */
+export const DEFAULT_TOPICS: {
+  slug: TopicSlug;
+  name: string;
+  description: string;
+  sortOrder: number;
+}[] = [
+  {
+    slug: "ransomware",
+    name: "Ransomware",
+    description:
+      "Ransomware attacks, extortion trends, and how small businesses can prepare and recover.",
+    sortOrder: 1,
+  },
+  {
+    slug: "phishing-email",
+    name: "Phishing & Email",
+    description:
+      "Phishing campaigns, business email compromise, and email security for SMEs.",
+    sortOrder: 2,
+  },
+  {
+    slug: "data-breaches",
+    name: "Data Breaches",
+    description:
+      "Breach disclosures and incidents, and what they mean for the businesses affected.",
+    sortOrder: 3,
+  },
+  {
+    slug: "scams-fraud",
+    name: "Scams & Fraud",
+    description:
+      "Payment fraud, invoice scams, social engineering, and financial cybercrime targeting SMEs.",
+    sortOrder: 4,
+  },
+  {
+    slug: "cloud-saas",
+    name: "Cloud & SaaS",
+    description:
+      "Security of the cloud apps small businesses run on — Microsoft 365, Google Workspace, and SaaS platforms.",
+    sortOrder: 5,
+  },
+  {
+    slug: "vendor-supply-chain",
+    name: "Vendors & Supply Chain",
+    description:
+      "Third-party and supply-chain risk: when your providers get breached, so do you.",
+    sortOrder: 6,
+  },
+  {
+    slug: "compliance-privacy",
+    name: "Compliance & Privacy",
+    description:
+      "Privacy law, regulation, and compliance obligations for small and medium enterprises.",
+    sortOrder: 7,
+  },
+  {
+    slug: "ai-security",
+    name: "AI Security",
+    description:
+      "AI-powered threats and defences, and safe AI adoption for smaller organisations.",
+    sortOrder: 8,
+  },
+];
+
 export const SEVERITIES = ["info", "low", "medium", "high", "critical"] as const;
 export type Severity = (typeof SEVERITIES)[number];

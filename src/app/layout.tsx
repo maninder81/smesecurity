@@ -3,6 +3,7 @@ import { Inter, JetBrains_Mono } from "next/font/google";
 import "./globals.css";
 import { Header } from "@/components/layout/Header";
 import { Footer } from "@/components/layout/Footer";
+import { PublicChrome } from "@/components/layout/PublicChrome";
 import { ThemeProvider } from "@/components/providers/ThemeProvider";
 
 const inter = Inter({
@@ -86,9 +87,13 @@ export default function RootLayout({
         className={`${inter.variable} ${jetbrainsMono.variable} font-sans antialiased`}
       >
         <ThemeProvider>
-          <Header />
+          <PublicChrome>
+            <Header />
+          </PublicChrome>
           <main className="min-h-screen">{children}</main>
-          <Footer />
+          <PublicChrome>
+            <Footer />
+          </PublicChrome>
         </ThemeProvider>
       </body>
     </html>

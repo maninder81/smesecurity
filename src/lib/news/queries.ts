@@ -1,5 +1,5 @@
 import { createClient, type SupabaseClient } from "@supabase/supabase-js";
-import type { Severity } from "./feeds";
+import { DEFAULT_TOPICS, type Severity } from "./feeds";
 
 /**
  * Public read-side data access for the news portal.
@@ -174,12 +174,13 @@ export async function getRecentSlugs(limit = 50): Promise<string[]> {
 
 export async function getTopics(): Promise<Topic[]> {
   const supabase = getPublicClient();
-  if (!supabase) return [];
+  if (!supabase) return DEFAULT_TOPICS;
   const { data } = await supabase
     .from("topics")
     .select("slug, name, description, sort_order")
     .order("sort_order");
-  return (data ?? []).map((t) => ({
+  if (!data || data.length === 0) return DEFAULT_TOPICS;
+  return data.map((t) => ({
     slug: t.slug,
     name: t.name,
     description: t.description ?? null,
