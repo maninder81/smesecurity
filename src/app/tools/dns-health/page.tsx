@@ -118,7 +118,7 @@ export default function DnsHealthPage() {
                       { label: "Nameservers", value: result.records.ns.length },
                       { label: "MX Records", value: result.records.mx.length },
                       { label: "CAA Records", value: result.records.caa.length },
-                      { label: "DNSSEC", value: result.records.hasDnssec ? "✓" : "✗" },
+                      { label: "DNSSEC", value: result.records.hasDnssec === null ? "?" : result.records.hasDnssec ? "✓" : "✗" },
                     ].map(({ label, value }) => (
                       <div key={label} className="rounded-md border border-border bg-muted/30 p-2 text-center">
                         <div className="font-bold text-navy">{value}</div>

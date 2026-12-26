@@ -5,6 +5,7 @@
 
 import { SCANNER_USER_AGENT, makeFindingId, calculateGrade } from "./scan-utils";
 import type { Finding, GradeResult } from "./scan-utils";
+import { assertSiteReachable, getCatchAllBody, looksLikeHtml, readSnippet } from "./probe";
 
 // ── Types ────────────────────────────────────────────────────────────────────
 
@@ -27,7 +28,7 @@ const CATEGORY = "API Security";
 
 // ── Helpers ──────────────────────────────────────────────────────────────────
 
-async function fetchJson(url: string, timeoutMs = 6_000): Promise<{ status: number; body: string } | null> {
+async function fetchJson(url: string, timeoutMs = 6_000): Promise<{ status: number; body: string; headers: Headers } | null> {
   try {
     const r = await fetch(url, {
       headers: {
@@ -36,9 +37,29 @@ async function fetchJson(url: string, timeoutMs = 6_000): Promise<{ status: numb
       },
       signal: AbortSignal.timeout(timeoutMs),
     });
-    return { status: r.status, body: await r.text() };
+    return { status: r.status, body: await r.text(), headers: r.headers };
   } catch {
     return null;
+  }
+}
+
+function isJson(body: string): boolean {
+  if (!/^\s*[[{]/.test(body)) return false;
+  try {
+    JSON.parse(body);
+    return true;
+  } catch {
+    return false;
+  }
+}
+
+/** True only when the server actually returned its schema, not an error mentioning it. */
+function hasIntrospectionData(body: string): boolean {
+  try {
+    const json = JSON.parse(body) as { data?: { __schema?: { types?: unknown } } | null };
+    return Array.isArray(json.data?.__schema?.types);
+  } catch {
+    return false;
   }
 }
 
@@ -62,8 +83,12 @@ async function discoverApiEndpoints(url: string, findings: Finding[]): Promise<A
     const r = await fetchJson(`${url}${path}`);
     if (!r || r.status !== 200) continue;
 
-    if (r.body.includes("swagger") || r.body.includes("openapi")) {
-      const isOpenApi = r.body.includes("openapi");
+    // A spec declares its version as a top-level key; a page that mentions Swagger does not
+    const specKey = looksLikeHtml(r.body, r.headers.get("content-type"))
+      ? null
+      : /^[\s{]*["']?(swagger|openapi)["']?\s*:/m.exec(r.body);
+    if (specKey) {
+      const isOpenApi = specKey[1] === "openapi";
       if (isOpenApi) {
         discovery.openapi = path;
       } else {
@@ -103,7 +128,7 @@ async function discoverApiEndpoints(url: string, findings: Finding[]): Promise<A
         signal: AbortSignal.timeout(5_000),
       });
       const introspectBody = await introspectResp.text();
-      if (introspectBody.includes("__schema") || introspectBody.includes("\"types\"")) {
+      if (hasIntrospectionData(introspectBody)) {
         discovery.graphql = true;
         findings.push({
           id: makeFindingId("api"),
@@ -129,6 +154,7 @@ async function discoverApiEndpoints(url: string, findings: Finding[]): Promise<A
 // ── Security checks ───────────────────────────────────────────────────────────
 
 async function checkUnauthenticatedEndpoints(url: string, findings: Finding[]) {
+  const catchAllBody = await getCatchAllBody(url);
   const sensitiveEndpoints = [
     { path: "/api/users", label: "User list" },
     { path: "/api/admin", label: "Admin API" },
@@ -146,8 +172,9 @@ async function checkUnauthenticatedEndpoints(url: string, findings: Finding[]) {
     if (!r || r.status !== 200) continue;
 
     // Check if it looks like sensitive JSON data
-    if (r.body.startsWith("{") || r.body.startsWith("[")) {
-      const severity = path.includes("admin") || path.includes("debug") ? "high" : "medium";
+    if (isJson(r.body) && r.body !== catchAllBody) {
+      // Health checks are normally public
+      const severity = path === "/api/health" ? "info" : path.includes("admin") || path.includes("debug") ? "high" : "medium";
       findings.push({
         id: makeFindingId("api"),
         title: `Unauthenticated access to API endpoint: ${path}`,
@@ -173,7 +200,10 @@ async function checkApiHeaders(url: string, findings: Finding[]) {
         signal: AbortSignal.timeout(5_000),
       });
 
-      if (r.status === 404 || r.status === 500) continue;
+      // Only judge real API responses, not web pages or missing addresses
+      const isApi = /json/i.test(r.headers.get("content-type") ?? "");
+      await r.body?.cancel();
+      if (r.status === 404 || r.status >= 500 || !isApi) continue;
 
       // Check CORS
       const acao = r.headers.get("access-control-allow-origin");
@@ -228,6 +258,9 @@ async function checkRateLimiting(url: string, findings: Finding[]) {
         headers: { "User-Agent": SCANNER_USER_AGENT },
         signal: AbortSignal.timeout(3_000),
       });
+      const body = await readSnippet(r);
+      // No API here, so there is nothing to rate limit
+      if (i === 0 && (r.status === 404 || r.status >= 500 || !isJson(body))) return;
       responses.push(r.status);
 
       // Check for rate limit headers on first response
@@ -278,6 +311,7 @@ async function checkRateLimiting(url: string, findings: Finding[]) {
 
 export async function checkApiSecurity(url: string): Promise<ApiCheckResult> {
   const findings: Finding[] = [];
+  await assertSiteReachable(url);
 
   const [discovery] = await Promise.all([
     discoverApiEndpoints(url, findings),
@@ -294,7 +328,7 @@ export async function checkApiSecurity(url: string): Promise<ApiCheckResult> {
       title: "No major API security issues detected",
       severity: "pass",
       category: CATEGORY,
-      description: "No publicly accessible API endpoints with security issues were found. If this application has APIs, they appear to require authentication.",
+      description: "We found no security issues at the API addresses we checked. APIs hosted at other addresses are not covered.",
       technical_detail: "API discovery and security checks completed with no critical findings.",
       remediation: "",
       evidence: "API security checks: no issues found",

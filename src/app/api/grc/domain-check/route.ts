@@ -1,4 +1,5 @@
 import { NextRequest, NextResponse } from "next/server";
+import { checkDnssecStatus } from "@/lib/tools/probe";
 import dns from "dns/promises";
 import https from "https";
 import type { CheckItem, DomainCheckResult } from "@/lib/grc/types";
@@ -25,7 +26,7 @@ function unknown(message: string): CheckItem {
 async function getTxtRecords(name: string): Promise<string[]> {
   try {
     const records = await dns.resolveTxt(name);
-    return records.flat();
+    return records.map((parts) => parts.join(""));
   } catch {
     return [];
   }
@@ -96,16 +97,15 @@ async function checkMx(domain: string): Promise<CheckItem> {
 // ── DNSSEC check ─────────────────────────────────────────────────
 
 async function checkDnssec(domain: string): Promise<CheckItem> {
-  try {
-    // Check for DS record at parent (simplified)
-    const ds = await dns.resolve(domain, "DS" as Parameters<typeof dns.resolve>[1]).catch(() => null);
-    if (ds && Array.isArray(ds) && ds.length > 0) return pass("DNSSEC appears to be enabled");
-    // Check SOA as fallback
-    const soa = await dns.resolveSoa(domain).catch(() => null);
-    if (soa) return warn("DNSSEC status uncertain — DS records not detected", "Consider enabling DNSSEC with your DNS provider");
-    return unknown("DNSSEC check inconclusive");
-  } catch {
-    return warn("DNSSEC not detected", "Contact your DNS provider to enable DNSSEC");
+  switch (await checkDnssecStatus(domain)) {
+    case "enabled":
+      return pass("DNSSEC is enabled");
+    case "disabled":
+      return warn("DNSSEC is not enabled", "Contact your DNS provider to enable DNSSEC");
+    case "broken":
+      return fail("DNSSEC is misconfigured", "Its signatures don't validate, so many visitors can't reach this domain");
+    default:
+      return unknown("DNSSEC check inconclusive");
   }
 }
 

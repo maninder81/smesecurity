@@ -12,28 +12,9 @@ import {
   Info,
 } from "lucide-react";
 import { ToolLayout } from "@/components/tools/ToolLayout";
+import { PASSPHRASE_WORDS } from "@/lib/tools/passphrase-words";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
-
-/* ------------------------------------------------------------------ */
-/*  Small embedded word list for passphrase generation                 */
-/* ------------------------------------------------------------------ */
-const WORD_LIST = [
-  "anchor", "breeze", "castle", "dragon", "ember", "falcon", "garden",
-  "harbour", "island", "jungle", "kettle", "lantern", "marble", "nectar",
-  "orchid", "pebble", "quartz", "ripple", "summit", "timber", "umbrella",
-  "violet", "walrus", "xenon", "yellow", "zephyr", "acorn", "badger",
-  "candle", "dagger", "eagle", "frosty", "galaxy", "hamper", "ivory",
-  "jasper", "kitten", "locket", "meadow", "nutmeg", "osprey", "parrot",
-  "quiver", "rocket", "silver", "trophy", "urchin", "velvet", "widget",
-  "cobalt", "blaze", "cactus", "delta", "flint", "glider", "honey",
-  "indigo", "jolly", "karma", "lotus", "mango", "nimble", "ocean",
-  "plume", "quest", "rowan", "solar", "tango", "ultra", "vivid",
-  "wander", "pixel", "zeal", "alpine", "bonfire", "cipher", "dusk",
-  "eclipse", "fable", "grove", "haven", "iris", "jade", "kayak",
-  "lemon", "mosaic", "noble", "olive", "prism", "quail", "raven",
-  "scarlet", "torch", "unity", "vault", "willow", "coral", "zenith",
-];
 
 /* ------------------------------------------------------------------ */
 /*  Strength metadata                                                  */
@@ -88,13 +69,26 @@ function estimateCrackTime(
   return formatTime(guesses / ratePerSecond);
 }
 
+const PASSPHRASE_LENGTH = 7;
+
+/** Average guesses for an attacker who knows the word list and the format. */
+const PASSPHRASE_GUESSES = PASSPHRASE_WORDS.length ** PASSPHRASE_LENGTH / 2;
+
+/** Unbiased random index from the browser's cryptographic generator. */
+function randomIndex(max: number): number {
+  const limit = Math.floor(2 ** 32 / max) * max;
+  const buffer = new Uint32Array(1);
+  do {
+    crypto.getRandomValues(buffer);
+  } while (buffer[0] >= limit);
+  return buffer[0] % max;
+}
+
 function generatePassphrase(): string {
-  const words: string[] = [];
-  for (let i = 0; i < 4; i++) {
-    const idx = Math.floor(Math.random() * WORD_LIST.length);
-    words.push(WORD_LIST[idx]);
-  }
-  return words.join("-");
+  return Array.from(
+    { length: PASSPHRASE_LENGTH },
+    () => PASSPHRASE_WORDS[randomIndex(PASSPHRASE_WORDS.length)]
+  ).join("-");
 }
 
 /* ------------------------------------------------------------------ */
@@ -104,10 +98,19 @@ export default function PasswordStrengthAnalyserPage() {
   const [password, setPassword] = useState("");
   const [showPassword, setShowPassword] = useState(false);
 
+  const [generated, setGenerated] = useState("");
+
   const result = password.length > 0 ? zxcvbn(password) : null;
+  // zxcvbn can't know the phrase came from our word list, so it would overstate it
+  const guesses =
+    result && password === generated
+      ? Math.min(result.guesses, PASSPHRASE_GUESSES)
+      : (result?.guesses ?? 0);
 
   const handleGeneratePassphrase = useCallback(() => {
-    setPassword(generatePassphrase());
+    const passphrase = generatePassphrase();
+    setPassword(passphrase);
+    setGenerated(passphrase);
     setShowPassword(true);
   }, []);
 
@@ -208,7 +211,7 @@ export default function PasswordStrengthAnalyserPage() {
               <p className="mt-1 text-sm text-muted-foreground">
                 Estimated guesses required:{" "}
                 <span className="font-mono font-medium text-navy">
-                  {result.guesses.toLocaleString()}
+                  {Math.round(guesses).toLocaleString()}
                 </span>
               </p>
             </CardContent>
@@ -233,7 +236,7 @@ export default function PasswordStrengthAnalyserPage() {
                     </p>
                   </div>
                   <span className="font-mono text-sm font-semibold text-navy">
-                    {estimateCrackTime(result.guesses, 10)}
+                    {estimateCrackTime(guesses, 10)}
                   </span>
                 </div>
 
@@ -247,7 +250,7 @@ export default function PasswordStrengthAnalyserPage() {
                     </p>
                   </div>
                   <span className="font-mono text-sm font-semibold text-navy">
-                    {estimateCrackTime(result.guesses, 10_000_000_000)}
+                    {estimateCrackTime(guesses, 10_000_000_000)}
                   </span>
                 </div>
 
@@ -261,7 +264,7 @@ export default function PasswordStrengthAnalyserPage() {
                     </p>
                   </div>
                   <span className="font-mono text-sm font-semibold text-navy">
-                    {estimateCrackTime(result.guesses, 10_000)}
+                    {estimateCrackTime(guesses, 10_000)}
                   </span>
                 </div>
               </div>
@@ -310,7 +313,7 @@ export default function PasswordStrengthAnalyserPage() {
             <CardContent>
               <ul className="space-y-2">
                 {[
-                  "Use a passphrase of 4+ random words (e.g. harbour-quartz-falcon-meadow)",
+                  "Use a passphrase of 6 or more words picked at random, not by you",
                   "Make it at least 14 characters long",
                   "Avoid personal information like names, birthdays, or pet names",
                   "Never reuse passwords across different accounts",

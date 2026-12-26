@@ -3,9 +3,14 @@
  * One-shot SSL certificate check with expiry countdown and security grade.
  */
 
-import * as tls from "tls";
-import * as net from "net";
-import { makeFindingId, calculateGrade } from "./scan-utils";
+import { SCANNER_USER_AGENT, makeFindingId, calculateGrade } from "./scan-utils";
+import {
+  checkHttpsRedirect,
+  describeTrustError,
+  inspectTls,
+  renewalThresholds,
+  resolveScanHost,
+} from "./probe";
 import type { Finding, GradeResult } from "./scan-utils";
 
 // ── Types ────────────────────────────────────────────────────────────────────
@@ -35,82 +40,18 @@ export interface SslMonitorResult {
 
 const CATEGORY = "SSL Certificate";
 
-// ── TLS certificate fetcher ──────────────────────────────────────────────────
-
-function fetchCertificate(hostname: string, port = 443, timeoutMs = 8_000): Promise<tls.DetailedPeerCertificate | null> {
-  return new Promise((resolve) => {
-    let done = false;
-    const cleanup = (result: tls.DetailedPeerCertificate | null) => {
-      if (done) return;
-      done = true;
-      resolve(result);
-    };
-
-    try {
-      const socket = tls.connect(
-        { host: hostname, port, servername: hostname, rejectUnauthorized: false },
-        () => {
-          try {
-            const cert = socket.getPeerCertificate(true);
-            socket.destroy();
-            cleanup(cert.raw ? cert : null);
-          } catch {
-            socket.destroy();
-            cleanup(null);
-          }
-        }
-      );
-
-      socket.setTimeout(timeoutMs);
-      socket.on("timeout", () => { socket.destroy(); cleanup(null); });
-      socket.on("error", () => cleanup(null));
-    } catch {
-      cleanup(null);
-    }
-  });
-}
-
-// ── HTTP → HTTPS redirect check ───────────────────────────────────────────────
-
-async function checkHttpRedirect(hostname: string): Promise<boolean> {
-  return new Promise((resolve) => {
-    try {
-      const socket = new net.Socket();
-      socket.setTimeout(5_000);
-
-      socket.connect(80, hostname, () => {
-        socket.write(`GET / HTTP/1.1\r\nHost: ${hostname}\r\nConnection: close\r\n\r\n`);
-      });
-
-      let data = "";
-      socket.on("data", (chunk) => { data += chunk.toString(); });
-      socket.on("close", () => {
-        const firstLine = data.split("\r\n")[0] ?? "";
-        const location = data.match(/Location:\s*(.+)/i)?.[1]?.trim() ?? "";
-        resolve(
-          (firstLine.includes("301") || firstLine.includes("302")) &&
-          location.startsWith("https://")
-        );
-      });
-      socket.on("error", () => resolve(false));
-      socket.on("timeout", () => { socket.destroy(); resolve(false); });
-    } catch {
-      resolve(false);
-    }
-  });
-}
-
 // ── HSTS header check ─────────────────────────────────────────────────────────
 
-async function checkHsts(hostname: string): Promise<string | null> {
+/** Undefined means the page could not be loaded, so nothing is known. */
+async function checkHsts(hostname: string): Promise<string | null | undefined> {
   try {
     const response = await fetch(`https://${hostname}/`, {
-      headers: { "User-Agent": "SMESecurity-Scanner/1.0" },
+      headers: { "User-Agent": SCANNER_USER_AGENT },
       signal: AbortSignal.timeout(6_000),
     });
     return response.headers.get("strict-transport-security");
   } catch {
-    return null;
+    return undefined;
   }
 }
 
@@ -120,11 +61,10 @@ export async function checkSslCertificate(domain: string): Promise<SslMonitorRes
   const findings: Finding[] = [];
 
   // Run parallel checks
-  const [rawCert, httpsRedirect, hstsHeader] = await Promise.all([
-    fetchCertificate(domain),
-    checkHttpRedirect(domain),
-    checkHsts(domain),
-  ]);
+  const host = await resolveScanHost(domain);
+  const [{ cert: rawCert, trustError, selfSigned: isSelfSigned }, redirect, hstsHeader] =
+    await Promise.all([inspectTls(host), checkHttpsRedirect(host), checkHsts(host)]);
+  const httpsRedirect = redirect !== "none";
 
   let cert: CertInfo | null = null;
 
@@ -133,12 +73,12 @@ export async function checkSslCertificate(domain: string): Promise<SslMonitorRes
     const validTo = new Date(rawCert.valid_to);
     const validFrom = new Date(rawCert.valid_from);
     const daysRemaining = Math.floor((validTo.getTime() - now.getTime()) / (1000 * 60 * 60 * 24));
-    const isExpired = daysRemaining < 0;
+    const isExpired = validTo.getTime() < now.getTime();
+    const { urgentDays, soonDays } = renewalThresholds(validFrom, validTo);
 
     const subjectCN = (Array.isArray(rawCert.subject?.CN) ? rawCert.subject.CN[0] : rawCert.subject?.CN) ?? "";
     const issuerCN = (Array.isArray(rawCert.issuer?.CN) ? rawCert.issuer.CN[0] : rawCert.issuer?.CN) ?? "";
     const issuerO = (Array.isArray(rawCert.issuer?.O) ? rawCert.issuer.O[0] : rawCert.issuer?.O) ?? "";
-    const isSelfSigned = subjectCN === issuerCN && !issuerO.includes("Let's Encrypt") && !issuerO.includes("DigiCert") && !issuerO.includes("Sectigo") && !issuerO.includes("GlobalSign");
 
     // Extract SANs
     const altNames: string[] = [];
@@ -156,7 +96,7 @@ export async function checkSslCertificate(domain: string): Promise<SslMonitorRes
       isExpired,
       isSelfSigned,
       subjectAltNames: altNames,
-      keyType: "RSA",
+      keyType: rawCert.modulus ? "RSA" : "ECDSA",
       serialNumber: rawCert.serialNumber ?? "",
     };
 
@@ -173,11 +113,11 @@ export async function checkSslCertificate(domain: string): Promise<SslMonitorRes
         evidence: `Valid to: ${validTo.toLocaleDateString()} (EXPIRED)`,
         grc_control_codes: ["CI-14", "CE-PKI-01"],
       });
-    } else if (daysRemaining < 14) {
+    } else if (daysRemaining < urgentDays) {
       findings.push({
         id: makeFindingId("ssl"),
         title: `SSL certificate expires in ${daysRemaining} days — URGENT`,
-        severity: "critical",
+        severity: "high",
         category: CATEGORY,
         description: `The SSL certificate expires in ${daysRemaining} days. Immediate renewal is required to avoid service disruption.`,
         technical_detail: `Certificate valid until: ${validTo.toLocaleDateString()}`,
@@ -185,29 +125,17 @@ export async function checkSslCertificate(domain: string): Promise<SslMonitorRes
         evidence: `Expires: ${validTo.toLocaleDateString()} (${daysRemaining} days)`,
         grc_control_codes: ["CI-14", "CE-PKI-01"],
       });
-    } else if (daysRemaining < 30) {
+    } else if (daysRemaining < soonDays) {
       findings.push({
         id: makeFindingId("ssl"),
         title: `SSL certificate expires in ${daysRemaining} days`,
-        severity: "high",
+        severity: "low",
         category: CATEGORY,
         description: `The SSL certificate expires in ${daysRemaining} days. Plan renewal soon to avoid service interruption.`,
         technical_detail: `Certificate valid until: ${validTo.toLocaleDateString()}`,
         remediation: "Schedule certificate renewal. Many hosting providers support automatic renewal.",
         evidence: `Expires: ${validTo.toLocaleDateString()} (${daysRemaining} days)`,
         grc_control_codes: ["CI-14"],
-      });
-    } else if (daysRemaining < 60) {
-      findings.push({
-        id: makeFindingId("ssl"),
-        title: `SSL certificate expires in ${daysRemaining} days`,
-        severity: "medium",
-        category: CATEGORY,
-        description: "Certificate expires within 60 days. Consider renewal.",
-        technical_detail: `Valid until: ${validTo.toLocaleDateString()}`,
-        remediation: "Plan certificate renewal.",
-        evidence: `Expires: ${validTo.toLocaleDateString()} (${daysRemaining} days)`,
-        grc_control_codes: [],
       });
     } else {
       findings.push({
@@ -228,12 +156,28 @@ export async function checkSslCertificate(domain: string): Promise<SslMonitorRes
       findings.push({
         id: makeFindingId("ssl"),
         title: "Self-signed certificate detected",
-        severity: "high",
+        severity: "critical",
         category: CATEGORY,
         description: "The SSL certificate is self-signed. Browsers will show a security warning to all visitors, severely damaging trust and potentially blocking access.",
         technical_detail: `Issuer: ${issuerCN} = Subject: ${subjectCN}`,
         remediation: "Replace the self-signed certificate with one from a trusted Certificate Authority. Let's Encrypt provides free certificates with auto-renewal.",
         evidence: `Subject CN: ${subjectCN} = Issuer CN: ${issuerCN}`,
+        grc_control_codes: ["CI-14", "CE-PKI-01"],
+      });
+    }
+
+    // Any other reason browsers would reject it (expired certificates are covered above)
+    if (trustError && !isSelfSigned && !isExpired) {
+      const incompleteChain = trustError.startsWith("UNABLE_TO_");
+      findings.push({
+        id: makeFindingId("ssl"),
+        title: incompleteChain ? "Certificate chain is incomplete" : "Browsers won't trust this certificate",
+        severity: incompleteChain ? "high" : "critical",
+        category: CATEGORY,
+        description: describeTrustError(trustError),
+        technical_detail: `Certificate verification failed: ${trustError}`,
+        remediation: "Install a certificate that covers this exact address, along with any intermediate certificates your provider supplies.",
+        evidence: `Verification error: ${trustError}`,
         grc_control_codes: ["CI-14", "CE-PKI-01"],
       });
     }
@@ -261,25 +205,30 @@ export async function checkSslCertificate(domain: string): Promise<SslMonitorRes
       description: "Accessing the site over HTTP does not automatically redirect to HTTPS. Users visiting via HTTP will not benefit from encryption.",
       technical_detail: `HTTP GET ${domain}:80 → no HTTPS redirect`,
       remediation: "Configure a permanent redirect (301) from HTTP to HTTPS. In Apache: RewriteRule ^(.*) https://%{HTTP_HOST}%{REQUEST_URI} [R=301,L]. In nginx: return 301 https://$host$request_uri;",
-      evidence: `HTTP port 80 → no 301/302 to https://`,
+      evidence: `HTTP port 80 → no redirect to https://`,
       grc_control_codes: ["CI-14"],
     });
   } else {
     findings.push({
       id: makeFindingId("ssl"),
-      title: "HTTP redirects to HTTPS",
+      title: redirect === "closed" ? "No unencrypted version of the site" : "HTTP redirects to HTTPS",
       severity: "pass",
       category: CATEGORY,
-      description: "HTTP traffic is automatically redirected to HTTPS.",
-      technical_detail: `HTTP:80 → HTTPS redirect confirmed`,
+      description:
+        redirect === "closed"
+          ? "Nothing answers over plain HTTP, so visitors can only connect securely."
+          : "HTTP traffic is automatically redirected to HTTPS.",
+      technical_detail: redirect === "closed" ? "HTTP port 80 is closed" : "HTTP:80 → HTTPS redirect confirmed",
       remediation: "",
-      evidence: "HTTP port 80 → 301/302 to https://",
+      evidence: redirect === "closed" ? "HTTP port 80: no response" : "HTTP port 80 → redirect to https://",
       grc_control_codes: [],
     });
   }
 
   // HSTS check
-  if (!hstsHeader) {
+  if (hstsHeader === undefined) {
+    // The page didn't load (usually a certificate problem reported above)
+  } else if (!hstsHeader) {
     findings.push({
       id: makeFindingId("ssl"),
       title: "HSTS (Strict-Transport-Security) header missing",
@@ -309,5 +258,5 @@ export async function checkSslCertificate(domain: string): Promise<SslMonitorRes
 
   const { grade, score }: GradeResult = calculateGrade(findings);
 
-  return { domain, grade, score, cert, httpsRedirect, hsts: hstsHeader, findings };
+  return { domain, grade, score, cert, httpsRedirect, hsts: hstsHeader ?? null, findings };
 }

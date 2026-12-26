@@ -285,7 +285,9 @@ export default function WebsiteSecurityScannerPage() {
                 }
                 label={
                   result.ssl.expiryDate !== "Unknown"
-                    ? `Expires ${result.ssl.expiryDate} (${result.ssl.daysUntilExpiry} days remaining)`
+                    ? result.ssl.expiryDate < new Date().toISOString().slice(0, 10)
+                      ? `Expired on ${result.ssl.expiryDate}`
+                      : `Expires ${result.ssl.expiryDate} (${result.ssl.daysUntilExpiry} days remaining)`
                     : "Could not determine certificate expiry"
                 }
               />

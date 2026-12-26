@@ -1,5 +1,6 @@
 import { NextRequest, NextResponse } from "next/server";
 import { normaliseDomain, isPrivateHostname, checkRateLimit, getClientIp } from "@/lib/tools/scan-utils";
+import { ScanTargetError } from "@/lib/tools/probe";
 import { checkDnsHealth } from "@/lib/tools/dns-health";
 
 export async function POST(request: NextRequest) {
@@ -45,6 +46,9 @@ export async function POST(request: NextRequest) {
     ]);
     return NextResponse.json(result);
   } catch (err) {
+    if (err instanceof ScanTargetError) {
+      return NextResponse.json({ error: err.message }, { status: 422 });
+    }
     const msg = err instanceof Error ? err.message : "error";
     if (msg === "timeout") {
       return NextResponse.json({ error: "DNS check timed out" }, { status: 504 });

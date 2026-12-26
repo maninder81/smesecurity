@@ -7,6 +7,7 @@
 import type { Finding } from "../scan-utils";
 import { SCANNER_USER_AGENT, makeFindingId } from "../scan-utils";
 import { mapFindingToControls } from "../grc-mapper";
+import { looksLikeHtml } from "../probe";
 
 const CATEGORY = "Information Disclosure";
 
@@ -53,20 +54,20 @@ async function check404Disclosure(url: string): Promise<Finding | null> {
   // We only care about actual 404s
   if (status !== 404) return null;
 
-  const bodyLower = body.toLowerCase();
-
-  // Detect technology disclosure in error page
-  const techSignals: string[] = [];
-  if (bodyLower.includes("apache")) techSignals.push("Apache");
-  if (bodyLower.includes("nginx")) techSignals.push("nginx");
-  if (bodyLower.includes("iis")) techSignals.push("IIS");
-  if (bodyLower.includes("php")) techSignals.push("PHP");
-  if (bodyLower.includes("tomcat")) techSignals.push("Tomcat");
-  if (bodyLower.includes("express")) techSignals.push("Express");
-  if (bodyLower.includes("rails")) techSignals.push("Rails");
-  if (bodyLower.includes("django")) techSignals.push("Django");
-  if (bodyLower.includes("laravel")) techSignals.push("Laravel");
-  if (bodyLower.includes("spring")) techSignals.push("Spring");
+  // Match server signatures, not bare words: "express" and "rails" appear in ordinary text
+  const signatures: [string, RegExp][] = [
+    ["Apache", /<address>Apache|\bApache\/\d/i],
+    ["nginx", /<center>nginx|\bnginx\/\d/i],
+    ["IIS", /Microsoft-IIS|IIS (?:Detailed Error|\d+\.\d)|Internet Information Services/i],
+    ["PHP", /\bPHP\/\d/i],
+    ["Tomcat", /Apache Tomcat/i],
+    ["Express", /<pre>Cannot GET \//],
+    ["Rails", /Action Controller: Exception|No route matches \[GET\]/],
+    ["Django", /You're seeing this error because you have <code>DEBUG = True/],
+    ["Laravel", /Illuminate\\|laravel\/framework/i],
+    ["Spring", /Whitelabel Error Page/],
+  ];
+  const techSignals = signatures.filter(([, pattern]) => pattern.test(body)).map(([name]) => name);
 
   // Check for stack traces
   const hasStackTrace =
@@ -156,24 +157,10 @@ async function checkHtmlComments(url: string): Promise<Finding | null> {
 
   const commentRegex = /<!--([\s\S]*?)-->/g;
   const sensitivePatterns = [
-    /password/i,
-    /passwd/i,
-    /secret/i,
-    /api.?key/i,
-    /token/i,
-    /TODO:/i,
-    /FIXME:/i,
-    /HACK:/i,
-    /admin/i,
-    /private/i,
-    /internal/i,
-    /debug/i,
-    /test/i,
-    /staging/i,
-    /localhost/i,
-    /127\.0\.0\.1/,
-    /192\.168\./,
-    /10\.\d+\.\d+\.\d+/,
+    /\b(?:password|passwd|secret|api[_ -]?key|token)\s*[:=]\s*\S/i,
+    /\b(?:TODO|FIXME|HACK)\b:/,
+    /\b(?:localhost|staging)\b/i,
+    /\b(?:127\.0\.0\.1|192\.168\.\d+\.\d+|10\.\d+\.\d+\.\d+)\b/,
   ];
 
   const sensitiveComments: string[] = [];
@@ -252,7 +239,7 @@ async function checkSourceMaps(url: string): Promise<Finding | null> {
           signal: AbortSignal.timeout(5_000),
         });
 
-        if (mapResp.status === 200) {
+        if (mapResp.status === 200 && (await mapResp.text()).includes('"mappings"')) {
           return {
             id: makeFindingId("info"),
             title: "JavaScript source map publicly accessible",
@@ -280,7 +267,7 @@ async function checkSourceMaps(url: string): Promise<Finding | null> {
 
 async function checkRobotsTxt(url: string): Promise<Finding | null> {
   const body = await fetchText(`${url}/robots.txt`);
-  if (!body) return null;
+  if (!body || looksLikeHtml(body, null)) return null;
 
   const sensitivePathPattern =
     /Disallow:\s*(\/(?:admin|backup|config|private|secret|staging|test|dev|api|internal|dashboard|manage)[^\n]*)/gi;
@@ -314,6 +301,12 @@ async function checkRobotsTxt(url: string): Promise<Finding | null> {
 
 export async function checkInfoDisclosure(url: string): Promise<Finding[]> {
   const findings: Finding[] = [];
+
+  // An unreadable page is not a clean result: let the category report "N/A"
+  await fetch(url, {
+    headers: { "User-Agent": SCANNER_USER_AGENT },
+    signal: AbortSignal.timeout(8_000),
+  }).then((r) => r.body?.cancel());
 
   // Run all checks in parallel
   const [errorPage, dirListing, htmlComments, sourceMaps, robotsTxt] =

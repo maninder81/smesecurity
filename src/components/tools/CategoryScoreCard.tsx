@@ -16,6 +16,7 @@ interface CategoryScoreCardProps {
 }
 
 function gradeColour(grade: string) {
+  if (grade === "N/A") return { bg: "bg-muted/30", text: "text-muted-foreground", border: "border-border" };
   if (grade === "A+" || grade === "A") return { bg: "bg-green/10", text: "text-green", border: "border-green/30" };
   if (grade === "B") return { bg: "bg-green/5", text: "text-green/80", border: "border-green/20" };
   if (grade === "C") return { bg: "bg-amber/10", text: "text-amber", border: "border-amber/30" };
@@ -62,11 +63,13 @@ export function CategoryScoreCard({
         <>
           <div className="flex items-baseline gap-1.5">
             <span className={`text-2xl font-bold ${colours.text}`}>{grade}</span>
-            {score !== undefined && (
+            {score !== undefined && grade !== "N/A" && (
               <span className="text-xs text-muted-foreground">{score}/100</span>
             )}
           </div>
-          {totalIssues > 0 ? (
+          {grade === "N/A" ? (
+            <p className="text-xs text-muted-foreground">Could not be checked</p>
+          ) : totalIssues > 0 ? (
             <div className="flex flex-wrap gap-1">
               {criticalCount > 0 && (
                 <span className="text-xs bg-red/10 text-red rounded px-1.5 py-0.5">

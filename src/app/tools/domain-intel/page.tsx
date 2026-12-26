@@ -163,6 +163,11 @@ export default function DomainIntelPage() {
             </div>
 
             {/* Subdomains */}
+            {!result.subdomainsChecked && (
+              <p className="rounded-xl border border-border bg-card p-4 text-sm text-muted-foreground">
+                The subdomain lookup didn&apos;t respond in time, so subdomains aren&apos;t included. Try again later.
+              </p>
+            )}
             {result.subdomains.length > 0 && (
               <div className="rounded-xl border border-border bg-card p-4">
                 <h3 className="text-sm font-semibold text-navy mb-3">

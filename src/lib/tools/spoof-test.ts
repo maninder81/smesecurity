@@ -63,7 +63,7 @@ const COMMON_DKIM_SELECTORS = [
 async function safeTxt(name: string): Promise<string[]> {
   try {
     const records = await dns.resolveTxt(name);
-    return records.flat();
+    return records.map((parts) => parts.join(""));
   } catch {
     return [];
   }

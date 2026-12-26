@@ -1,5 +1,6 @@
 import { NextRequest, NextResponse } from "next/server";
 import { normaliseUrl, isPrivateHostname, checkRateLimit, getClientIp } from "@/lib/tools/scan-utils";
+import { ScanTargetError } from "@/lib/tools/probe";
 import { scanWordPress } from "@/lib/tools/wordpress-scanner";
 
 export async function POST(request: NextRequest) {
@@ -41,6 +42,9 @@ export async function POST(request: NextRequest) {
     ]);
     return NextResponse.json(result);
   } catch (err) {
+    if (err instanceof ScanTargetError) {
+      return NextResponse.json({ error: err.message }, { status: 422 });
+    }
     const msg = err instanceof Error ? err.message : "error";
     if (msg === "timeout") return NextResponse.json({ error: "Scan timed out" }, { status: 504 });
     return NextResponse.json({ error: "Scan failed" }, { status: 500 });

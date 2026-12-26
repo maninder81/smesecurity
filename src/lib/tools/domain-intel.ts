@@ -6,6 +6,7 @@
 import * as dns from "dns/promises";
 import { SCANNER_USER_AGENT, makeFindingId, normaliseDomain } from "./scan-utils";
 import type { Finding } from "./scan-utils";
+import { lookupTxt } from "./probe";
 import { fetchSubdomains, type Subdomain } from "./crtsh-client";
 
 // ── Types ────────────────────────────────────────────────────────────────────
@@ -29,6 +30,8 @@ export interface DomainIntelResult {
     txt: string[];
   };
   subdomains: Subdomain[];
+  /** False when the subdomain lookup failed, so an empty list proves nothing */
+  subdomainsChecked: boolean;
   hasSPF: boolean;
   hasDMARC: boolean;
   findings: Finding[];
@@ -158,12 +161,12 @@ export async function getDomainIntel(input: string): Promise<DomainIntelResult> 
   const findings: Finding[] = [];
 
   // Run all async operations in parallel
-  const [whois, a, mx, ns, txt, subdomains] = await Promise.all([
+  const [whois, a, mx, ns, txtRecords, foundSubdomains] = await Promise.all([
     fetchWhois(domain),
     safeDns(() => dns.resolve4(domain)).then((r) => r ?? []),
-    safeDns(() => dns.resolveMx(domain)).then((r) => r?.map((m) => `${m.exchange} (${m.priority})`) ?? []),
+    safeDns(() => dns.resolveMx(domain)).then((r) => r?.map((m) => (m.exchange ? `${m.exchange} (${m.priority})` : "None (domain refuses email)")) ?? []),
     safeDns(() => dns.resolveNs(domain)).then((r) => r ?? []),
-    safeDns(() => dns.resolveTxt(domain)).then((r) => r?.flat() ?? []),
+    lookupTxt(domain),
     fetchSubdomains(domain),
   ]);
 
@@ -171,14 +174,15 @@ export async function getDomainIntel(input: string): Promise<DomainIntelResult> 
   checkDomainExpiry(whois?.expires ?? null, findings);
 
   // SPF/DMARC checks
-  const allTxt = txt as string[];
-  const spfRecord = allTxt.find((r) => r.startsWith("v=spf1"));
+  const txt = txtRecords ?? [];
+  const subdomains = foundSubdomains ?? [];
+  const spfRecord = txt.find((r) => r.startsWith("v=spf1"));
   const hasSPF = !!spfRecord;
 
-  const dmarcTxt = await safeDns(() => dns.resolveTxt(`_dmarc.${domain}`)).then((r) => r?.flat() ?? []);
-  const hasDMARC = dmarcTxt.some((r) => r.startsWith("v=DMARC1"));
+  const dmarcTxt = await lookupTxt(`_dmarc.${domain}`);
+  const hasDMARC = (dmarcTxt ?? []).some((r) => r.startsWith("v=DMARC1"));
 
-  if (!hasSPF) {
+  if (!hasSPF && txtRecords) {
     findings.push({
       id: makeFindingId("domain"),
       title: "No SPF record configured",
@@ -192,7 +196,7 @@ export async function getDomainIntel(input: string): Promise<DomainIntelResult> 
     });
   }
 
-  if (!hasDMARC) {
+  if (!hasDMARC && dmarcTxt) {
     findings.push({
       id: makeFindingId("domain"),
       title: "No DMARC record configured",
@@ -229,9 +233,10 @@ export async function getDomainIntel(input: string): Promise<DomainIntelResult> 
       a: a as string[],
       mx: mx as string[],
       ns: ns as string[],
-      txt: allTxt,
+      txt,
     },
     subdomains,
+    subdomainsChecked: foundSubdomains !== null,
     hasSPF,
     hasDMARC,
     findings,

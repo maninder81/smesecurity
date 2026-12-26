@@ -5,6 +5,7 @@
 
 import { SCANNER_USER_AGENT, makeFindingId, calculateGrade } from "./scan-utils";
 import type { Finding, GradeResult } from "./scan-utils";
+import { assertSiteReachable, looksLikeHtml, readSnippet } from "./probe";
 
 // ── Types ────────────────────────────────────────────────────────────────────
 
@@ -29,11 +30,11 @@ const CATEGORY = "WordPress Security";
 // ── Top 50 WordPress plugins to probe ────────────────────────────────────────
 
 const COMMON_PLUGINS = [
-  "woocommerce", "elementor", "contact-form-7", "yoast-seo", "wordfence",
+  "woocommerce", "elementor", "contact-form-7", "wordpress-seo", "wordfence",
   "akismet", "wpforms-lite", "jetpack", "all-in-one-seo-pack", "really-simple-ssl",
   "limit-login-attempts-reloaded", "all-in-one-wp-migration", "w3-total-cache",
   "wp-super-cache", "updraftplus", "wp-mail-smtp", "wp-rocket", "sucuri-scanner",
-  "ithemes-security", "duplicate-page", "classic-editor", "tinymce-advanced",
+  "better-wp-security", "duplicate-page", "classic-editor", "tinymce-advanced",
   "advanced-custom-fields", "tablepress", "ninja-forms", "bbpress",
   "buddypress", "the-events-calendar", "easy-digital-downloads", "wc-multistore",
 ];
@@ -60,7 +61,7 @@ async function fetchGet(url: string, timeoutMs = 8_000): Promise<{ status: numbe
       headers: { "User-Agent": SCANNER_USER_AGENT },
       signal: AbortSignal.timeout(timeoutMs),
     });
-    return { status: r.status, body: await r.text(), headers: r.headers };
+    return { status: r.status, body: await readSnippet(r, 1_048_576), headers: r.headers };
   } catch {
     return null;
   }
@@ -69,25 +70,19 @@ async function fetchGet(url: string, timeoutMs = 8_000): Promise<{ status: numbe
 // ── Detection ────────────────────────────────────────────────────────────────
 
 async function detectWordPress(url: string): Promise<{ detected: boolean; version: string | null }> {
-  // Check 1: wp-login.php
-  const wpLogin = await fetchHead(`${url}/wp-login.php`);
-  if (wpLogin && (wpLogin.status === 200 || wpLogin.status === 302)) {
-    // Try to extract version from readme.html or generator meta
-    const home = await fetchGet(url, 6_000);
-    const versionMatch = home?.body.match(
-      /<meta name=["']generator["'] content=["']WordPress ([\d.]+)/i
-    ) ?? home?.body.match(/\/\?v=([\d.]+)/);
-    const version = versionMatch?.[1] ?? null;
+  const home = await fetchGet(url, 8_000);
+  const version =
+    home?.body.match(/<meta name=["']generator["'] content=["']WordPress ([\d.]+)/i)?.[1] ?? null;
+
+  // Check 1: the home page loads WordPress files
+  if (version || /(?:src|href)=["'][^"']*\/wp-(?:content|includes)\//i.test(home?.body ?? "")) {
     return { detected: true, version };
   }
 
-  // Check 2: wp-content in page source
-  const home = await fetchGet(url, 6_000);
-  if (home?.body.includes("/wp-content/") || home?.body.includes("/wp-includes/")) {
-    const versionMatch = home.body.match(
-      /<meta name=["']generator["'] content=["']WordPress ([\d.]+)/i
-    );
-    return { detected: true, version: versionMatch?.[1] ?? null };
+  // Check 2: a genuine login form. A 200 alone proves nothing: some sites answer every address.
+  const login = await fetchGet(`${url}/wp-login.php`, 6_000);
+  if (login?.status === 200 && /id=["']loginform["']|name=["']wp-submit["']/i.test(login.body)) {
+    return { detected: true, version };
   }
 
   return { detected: false, version: null };
@@ -98,7 +93,7 @@ async function detectWordPress(url: string): Promise<{ detected: boolean; versio
 async function checkUserEnumeration(url: string, findings: Finding[]) {
   // Check /wp-json/wp/v2/users
   const jsonApi = await fetchGet(`${url}/wp-json/wp/v2/users`, 5_000);
-  if (jsonApi && jsonApi.status === 200 && jsonApi.body.includes("\"name\"")) {
+  if (jsonApi && jsonApi.status === 200 && /^\s*\[\s*\{[\s\S]*"slug"\s*:/.test(jsonApi.body)) {
     findings.push({
       id: makeFindingId("wp"),
       title: "WordPress REST API exposes user list",
@@ -134,17 +129,18 @@ async function checkUserEnumeration(url: string, findings: Finding[]) {
 }
 
 async function checkXmlRpc(url: string, findings: Finding[]) {
-  const xmlrpc = await fetchHead(`${url}/xmlrpc.php`);
-  if (xmlrpc && xmlrpc.status === 200) {
+  // WordPress answers a plain visit with this message (HTTP 405) when XML-RPC is on
+  const xmlrpc = await fetchGet(`${url}/xmlrpc.php`, 5_000);
+  if (xmlrpc?.body.includes("XML-RPC server accepts POST requests only")) {
     findings.push({
       id: makeFindingId("wp"),
       title: "WordPress XML-RPC is enabled",
       severity: "medium",
       category: CATEGORY,
       description: "WordPress XML-RPC is publicly accessible. This legacy API can be abused for brute-force attacks using the multicall method and can be used for DDoS amplification.",
-      technical_detail: `HEAD ${url}/xmlrpc.php → HTTP 200`,
+      technical_detail: `GET ${url}/xmlrpc.php → XML-RPC server responded`,
       remediation: "Disable XML-RPC if not needed. Add to .htaccess: <Files xmlrpc.php> deny from all </Files>. Or use the Disable XML-RPC plugin.",
-      evidence: `HEAD /xmlrpc.php → HTTP 200`,
+      evidence: `GET /xmlrpc.php → XML-RPC server responded`,
       grc_control_codes: ["CIS-06", "CE-FW-03"],
     });
   }
@@ -152,7 +148,11 @@ async function checkXmlRpc(url: string, findings: Finding[]) {
 
 async function checkDebugLog(url: string, findings: Finding[]) {
   const debugLog = await fetchGet(`${url}/wp-content/debug.log`, 5_000);
-  if (debugLog && debugLog.status === 200 && debugLog.body.length > 50) {
+  if (
+    debugLog?.status === 200 &&
+    !looksLikeHtml(debugLog.body, debugLog.headers.get("content-type")) &&
+    /^\[\d{2}-\w{3}-\d{4}|PHP (?:Notice|Warning|Deprecated|Fatal|Parse)/m.test(debugLog.body)
+  ) {
     findings.push({
       id: makeFindingId("wp"),
       title: "WordPress debug.log is publicly accessible",
@@ -171,7 +171,7 @@ async function checkVersionDisclosure(version: string | null, url: string, findi
   if (!version) {
     // Check readme.html for version
     const readme = await fetchGet(`${url}/readme.html`, 5_000);
-    if (readme && readme.status === 200 && readme.body.includes("WordPress")) {
+    if (readme && readme.status === 200 && /<title>\s*WordPress/i.test(readme.body)) {
       findings.push({
         id: makeFindingId("wp"),
         title: "WordPress readme.html is publicly accessible",
@@ -210,11 +210,11 @@ async function checkPlugins(url: string, findings: Finding[]): Promise<WPPlugin[
     const results = await Promise.all(
       batch.map(async (slug) => {
         const path = `/wp-content/plugins/${slug}/readme.txt`;
-        const r = await fetchHead(`${url}${path}`);
+        const r = await fetchGet(`${url}${path}`, 5_000);
         return {
           slug,
           path,
-          detected: r?.status === 200,
+          detected: r?.status === 200 && /^\s*=== .+ ===|^Stable tag:/im.test(r.body),
         };
       })
     );
@@ -264,6 +264,7 @@ async function checkLoginPage(url: string, findings: Finding[]) {
 // ── Main export ──────────────────────────────────────────────────────────────
 
 export async function scanWordPress(url: string): Promise<WPScanResult> {
+  await assertSiteReachable(url);
   const { detected, version } = await detectWordPress(url);
 
   if (!detected) {
@@ -281,7 +282,7 @@ export async function scanWordPress(url: string): Promise<WPScanResult> {
           severity: "info",
           category: CATEGORY,
           description: "WordPress was not detected at this URL. If this is a WordPress site, try the root domain URL.",
-          technical_detail: "wp-login.php returned non-200 and no wp-content found in page source.",
+          technical_detail: "No WordPress login form, generator tag or theme files were found.",
           remediation: "",
           evidence: "No WordPress signatures detected",
           grc_control_codes: [],

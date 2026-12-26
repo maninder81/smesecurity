@@ -80,51 +80,36 @@ export async function checkCookies(url: string): Promise<Finding[]> {
   // Collect cookies from both the initial redirect chain and final page
   const cookieHeaders: string[] = [];
 
-  try {
-    // Follow redirect chain manually to collect all Set-Cookie headers
-    let currentUrl = url;
-    let redirectCount = 0;
+  // If a request throws, the category is reported as "N/A" rather than graded
+  // Follow redirect chain manually to collect all Set-Cookie headers
+  let currentUrl = url;
+  let redirectCount = 0;
 
-    while (redirectCount < 5) {
-      const response = await fetch(currentUrl, {
-        method: "GET",
-        headers: { "User-Agent": SCANNER_USER_AGENT },
-        redirect: "manual",
-        signal: AbortSignal.timeout(8_000),
-      });
+  while (redirectCount < 5) {
+    const response = await fetch(currentUrl, {
+      method: "GET",
+      headers: { "User-Agent": SCANNER_USER_AGENT },
+      redirect: "manual",
+      signal: AbortSignal.timeout(8_000),
+    });
 
-      // Collect all Set-Cookie headers from this response
-      response.headers.forEach((value, key) => {
-        if (key.toLowerCase() === "set-cookie") {
-          cookieHeaders.push(value);
-        }
-      });
-
-      const location = response.headers.get("location");
-      if (
-        (response.status === 301 || response.status === 302) &&
-        location
-      ) {
-        currentUrl = new URL(location, currentUrl).toString();
-        redirectCount++;
-      } else {
-        break;
+    // Collect all Set-Cookie headers from this response
+    response.headers.forEach((value, key) => {
+      if (key.toLowerCase() === "set-cookie") {
+        cookieHeaders.push(value);
       }
+    });
+
+    const location = response.headers.get("location");
+    if (
+      [301, 302, 303, 307, 308].includes(response.status) &&
+      location
+    ) {
+      currentUrl = new URL(location, currentUrl).toString();
+      redirectCount++;
+    } else {
+      break;
     }
-  } catch {
-    return [
-      {
-        id: makeFindingId("cook"),
-        title: "Could not retrieve cookies",
-        severity: "info",
-        category: CATEGORY,
-        description: "The server did not respond in time.",
-        technical_detail: "Fetch failed or timed out.",
-        remediation: "",
-        evidence: "",
-        grc_control_codes: [],
-      },
-    ];
   }
 
   if (cookieHeaders.length === 0) {

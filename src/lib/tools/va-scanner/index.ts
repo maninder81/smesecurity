@@ -3,7 +3,8 @@
  */
 
 import type { Finding } from "../scan-utils";
-import { normaliseDomain, normaliseUrl, calculateGrade } from "../scan-utils";
+import { normaliseDomain, calculateGrade } from "../scan-utils";
+import { assertSiteReachable, resolveScanHost } from "../probe";
 import { checkSecurityHeaders } from "./security-headers";
 import { checkSslDeep } from "./ssl-deep";
 import { checkCors } from "./cors-check";
@@ -74,27 +75,17 @@ export async function runVAScan(target: string): Promise<VAScanResponse> {
   const globalStart = Date.now();
 
   const domain = normaliseDomain(target);
-  const url = normaliseUrl(target);
+  const host = await resolveScanHost(domain);
+  const url = `https://${host}`;
+  await assertSiteReachable(url);
 
   // ── Phase 1: Tech fingerprint first (feeds CVE lookup, results shared) ───
-  const techStart = Date.now();
   let technologies: Technology[] = [];
-  let techFindings: Finding[] = [];
-  try {
+  const techCategory = await runCategory("Technology Stack", async () => {
     const techResult = await checkTechFingerprint(url);
     technologies = techResult.technologies;
-    techFindings = techResult.findings;
-  } catch {
-    // Fingerprinting failed — continue without it
-  }
-
-  const techCategory: CategoryResult = {
-    name: "Technology Stack",
-    grade: calculateGrade(techFindings).grade,
-    score: calculateGrade(techFindings).score,
-    findings: techFindings,
-    durationMs: Date.now() - techStart,
-  };
+    return techResult.findings;
+  });
 
   // ── Phase 2: Run remaining 7 categories in parallel ─────────────────────
   const [
@@ -112,7 +103,7 @@ export async function runVAScan(target: string): Promise<VAScanResponse> {
     runCategory("Cookie Security", () => checkCookies(url)),
     runCategory("File Exposure", () => checkFileExposure(url)),
     runCategory("Information Disclosure", () => checkInfoDisclosure(url)),
-    runCategory("Open Ports", () => checkOpenPorts(domain)),
+    runCategory("Open Ports", () => checkOpenPorts(host)),
   ]);
 
   // ── Aggregate ────────────────────────────────────────────────────────────

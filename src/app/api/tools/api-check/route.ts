@@ -1,5 +1,6 @@
 import { NextRequest, NextResponse } from "next/server";
 import { normaliseUrl, isPrivateHostname, checkRateLimit, getClientIp } from "@/lib/tools/scan-utils";
+import { ScanTargetError } from "@/lib/tools/probe";
 import { checkApiSecurity } from "@/lib/tools/api-checker";
 
 export async function POST(request: NextRequest) {
@@ -41,6 +42,9 @@ export async function POST(request: NextRequest) {
     ]);
     return NextResponse.json(result);
   } catch (err) {
+    if (err instanceof ScanTargetError) {
+      return NextResponse.json({ error: err.message }, { status: 422 });
+    }
     const msg = err instanceof Error ? err.message : "error";
     if (msg === "timeout") return NextResponse.json({ error: "Timed out" }, { status: 504 });
     return NextResponse.json({ error: "API check failed" }, { status: 500 });

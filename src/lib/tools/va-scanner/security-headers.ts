@@ -12,30 +12,15 @@ const CATEGORY = "Security Headers";
 export async function checkSecurityHeaders(url: string): Promise<Finding[]> {
   const findings: Finding[] = [];
 
-  let headers: Headers;
-  try {
-    const response = await fetch(url, {
-      method: "GET",
-      headers: { "User-Agent": SCANNER_USER_AGENT },
-      redirect: "follow",
-      signal: AbortSignal.timeout(10_000),
-    });
-    headers = response.headers;
-  } catch {
-    return [
-      {
-        id: makeFindingId("hdr"),
-        title: "Could not retrieve HTTP headers",
-        severity: "info",
-        category: CATEGORY,
-        description: "The server did not respond in time or blocked the request.",
-        technical_detail: "HTTP GET request timed out or was rejected.",
-        remediation: "Verify the URL is correct and the server is reachable.",
-        evidence: "",
-        grc_control_codes: [],
-      },
-    ];
-  }
+  // If this throws, the category is reported as "N/A" rather than graded
+  const response = await fetch(url, {
+    method: "GET",
+    headers: { "User-Agent": SCANNER_USER_AGENT },
+    redirect: "follow",
+    signal: AbortSignal.timeout(10_000),
+  });
+  await response.body?.cancel();
+  const headers = response.headers;
 
   // 1. Content-Security-Policy
   const csp = headers.get("content-security-policy");

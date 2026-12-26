@@ -1,4 +1,5 @@
 import { NextRequest, NextResponse } from "next/server";
+import { ScanTargetError } from "@/lib/tools/probe";
 import { scanWebsite } from "@/lib/tools/website-scanner";
 
 // ---------------------------------------------------------------------------
@@ -107,6 +108,9 @@ export async function POST(request: NextRequest) {
 
     return NextResponse.json({ result });
   } catch (error) {
+    if (error instanceof ScanTargetError) {
+      return NextResponse.json({ error: error.message }, { status: 422 });
+    }
     const message =
       error instanceof Error ? error.message : "An unexpected error occurred.";
     return NextResponse.json(

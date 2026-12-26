@@ -129,7 +129,8 @@ export function normaliseUrl(input: string): string {
  * Call this BEFORE making any outbound request to user-supplied targets.
  */
 export function isPrivateHostname(hostname: string): boolean {
-  const lower = hostname.toLowerCase();
+  // URL hostnames wrap IPv6 addresses in brackets
+  const lower = hostname.toLowerCase().replace(/^\[|\]$/g, '');
 
   // Explicit localhost variants
   if (lower === 'localhost' || lower.endsWith('.localhost')) return true;
@@ -154,12 +155,12 @@ export function isPrivateHostname(hostname: string): boolean {
     if (a === 100 && b === 64) return true; // 100.64.0.0/10 CGN
   }
 
-  // IPv6 loopback / link-local / ULA
+  // IPv6 loopback / link-local / ULA. The colon matters: without it, real
+  // domains such as fcbarcelona.com and fdic.gov would be rejected.
   if (
     lower === '::1' ||
     lower.startsWith('fe80:') ||
-    lower.startsWith('fc') ||
-    lower.startsWith('fd')
+    /^f[cd][0-9a-f]{0,2}:/.test(lower)
   ) {
     return true;
   }
@@ -180,9 +181,17 @@ const SEVERITY_WEIGHTS: Record<Severity, number> = {
 
 const PASS_BONUS = 5;
 
+/** Best score possible while a problem of this severity is open. */
+const SEVERITY_CAPS: Partial<Record<Severity, number>> = {
+  critical: 49, // F
+  high: 79, // B
+  medium: 89, // A
+};
+
 /**
  * Calculates an overall grade and score (0-100) from a list of findings.
  * Starts at 100, deducts points for each negative finding, adds for passes.
+ * Passes can never hide a serious problem: see SEVERITY_CAPS.
  */
 export function calculateGrade(findings: Finding[]): GradeResult {
   let score = 100;
@@ -198,6 +207,10 @@ export function calculateGrade(findings: Finding[]): GradeResult {
   // Count passes and add a small bonus (capped)
   const passCount = findings.filter((f) => f.severity === 'pass').length;
   score += Math.min(passCount * PASS_BONUS, 15);
+
+  for (const f of findings) {
+    score = Math.min(score, SEVERITY_CAPS[f.severity] ?? 100);
+  }
 
   score = Math.max(0, Math.min(100, Math.round(score)));
 

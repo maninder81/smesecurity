@@ -1,5 +1,10 @@
-import https from "https";
-import http from "http";
+import {
+  assertSiteReachable,
+  checkHttpsRedirect,
+  fetchHeadersInsecure,
+  inspectTls,
+  renewalThresholds,
+} from "./probe";
 
 // ---------------------------------------------------------------------------
 // Types
@@ -38,6 +43,8 @@ export interface ScanResult {
 // ---------------------------------------------------------------------------
 
 const TIMEOUT = 10_000;
+/** Checks that may retry or follow redirects need longer than one request. */
+const CHECK_TIMEOUT = 25_000;
 
 /** Normalise a user-supplied URL to an HTTPS origin. */
 function normaliseUrl(raw: string): URL {
@@ -78,83 +85,24 @@ interface SSLResult {
 }
 
 async function checkSSL(hostname: string): Promise<SSLResult> {
-  return new Promise<SSLResult>((resolve) => {
-    const req = https.request(
-      {
-        hostname,
-        port: 443,
-        method: "HEAD",
-        path: "/",
-        timeout: TIMEOUT,
-        rejectUnauthorized: false, // We want to inspect even invalid certs
-      },
-      (res) => {
-        const socket = res.socket as import("tls").TLSSocket;
-        const cert = socket.getPeerCertificate();
+  const { cert, trustError } = await inspectTls(hostname);
+  if (!cert) {
+    return { valid: false, issuer: "Unknown", expiryDate: "Unknown", daysUntilExpiry: 0, grade: "fail" };
+  }
 
-        if (!cert || !cert.valid_to) {
-          resolve({
-            valid: false,
-            issuer: "Unknown",
-            expiryDate: "Unknown",
-            daysUntilExpiry: 0,
-            grade: "fail",
-          });
-          return;
-        }
+  const expiryDate = new Date(cert.valid_to);
+  const daysUntilExpiry = Math.floor((expiryDate.getTime() - Date.now()) / 86_400_000);
+  const { soonDays } = renewalThresholds(new Date(cert.valid_from), expiryDate);
+  const issuer = cert.issuer?.O || cert.issuer?.CN || "Unknown";
+  const valid = !trustError && expiryDate.getTime() > Date.now();
 
-        const authorised = socket.authorized;
-        const expiryDate = new Date(cert.valid_to);
-        const now = new Date();
-        const daysUntilExpiry = Math.floor(
-          (expiryDate.getTime() - now.getTime()) / (1000 * 60 * 60 * 24),
-        );
-
-        const rawIssuer = cert.issuer?.O || cert.issuer?.CN || "Unknown";
-        const issuerOrg = Array.isArray(rawIssuer) ? rawIssuer[0] : rawIssuer;
-
-        let grade: "pass" | "warn" | "fail" = "pass";
-        if (!authorised || daysUntilExpiry <= 0) {
-          grade = "fail";
-        } else if (daysUntilExpiry <= 30) {
-          grade = "warn";
-        }
-
-        resolve({
-          valid: authorised && daysUntilExpiry > 0,
-          issuer: issuerOrg,
-          expiryDate: expiryDate.toISOString().split("T")[0],
-          daysUntilExpiry: Math.max(daysUntilExpiry, 0),
-          grade,
-        });
-
-        res.destroy();
-      },
-    );
-
-    req.on("error", () => {
-      resolve({
-        valid: false,
-        issuer: "Unknown",
-        expiryDate: "Unknown",
-        daysUntilExpiry: 0,
-        grade: "fail",
-      });
-    });
-
-    req.on("timeout", () => {
-      req.destroy();
-      resolve({
-        valid: false,
-        issuer: "Unknown",
-        expiryDate: "Unknown",
-        daysUntilExpiry: 0,
-        grade: "fail",
-      });
-    });
-
-    req.end();
-  });
+  return {
+    valid,
+    issuer: Array.isArray(issuer) ? issuer[0] : issuer,
+    expiryDate: expiryDate.toISOString().split("T")[0],
+    daysUntilExpiry: Math.max(daysUntilExpiry, 0),
+    grade: !valid ? "fail" : daysUntilExpiry < soonDays ? "warn" : "pass",
+  };
 }
 
 // ---------------------------------------------------------------------------
@@ -231,13 +179,19 @@ async function checkHeaders(url: URL): Promise<{
   serverSoftware?: string;
   poweredBy?: string;
 }> {
-  const res = await fetch(url.toString(), {
-    method: "GET",
-    redirect: "follow",
-    signal: AbortSignal.timeout(TIMEOUT),
-  });
-
-  const responseHeaders = res.headers;
+  let responseHeaders: Headers;
+  try {
+    const res = await fetch(url.toString(), {
+      method: "GET",
+      redirect: "follow",
+      signal: AbortSignal.timeout(TIMEOUT),
+    });
+    responseHeaders = res.headers;
+  } catch {
+    // Usually an invalid certificate: the SSL check reports it, so still read the headers.
+    // A site with no HTTPS at all sends no secure headers.
+    responseHeaders = await fetchHeadersInsecure(url.toString()).catch(() => new Headers());
+  }
 
   const headerResults: HeaderCheck[] = HEADER_DEFINITIONS.map((def) => {
     const value = responseHeaders.get(def.header) ?? undefined;
@@ -280,36 +234,9 @@ interface HTTPSResult {
 }
 
 async function checkHTTPSRedirect(hostname: string): Promise<HTTPSResult> {
-  return new Promise<HTTPSResult>((resolve) => {
-    const req = http.request(
-      {
-        hostname,
-        port: 80,
-        method: "HEAD",
-        path: "/",
-        timeout: TIMEOUT,
-      },
-      (res) => {
-        const location = res.headers.location ?? "";
-        const enforced = location.startsWith("https://");
-        resolve({ enforced, grade: enforced ? "pass" : "fail" });
-        res.destroy();
-      },
-    );
-
-    req.on("error", () => {
-      // If port 80 is unreachable that could mean HTTPS-only, treat as pass
-      resolve({ enforced: true, grade: "pass" });
-    });
-
-    req.on("timeout", () => {
-      req.destroy();
-      // Timeout on port 80 likely means HTTPS-only
-      resolve({ enforced: true, grade: "pass" });
-    });
-
-    req.end();
-  });
+  // A closed port 80 means there is no insecure version, so it counts as enforced
+  const enforced = (await checkHttpsRedirect(hostname)) !== "none";
+  return { enforced, grade: enforced ? "pass" : "fail" };
 }
 
 // ---------------------------------------------------------------------------
@@ -342,6 +269,9 @@ function calculateScore(
   // Server exposure penalty: -5 points
   if (serverExposed) score -= 5;
 
+  // Browsers warn visitors away from a site with an invalid certificate
+  if (ssl.grade === "fail") score = Math.min(score, 39);
+
   score = Math.max(0, Math.min(maxScore, Math.round(score)));
 
   let grade: string;
@@ -363,12 +293,13 @@ export async function scanWebsite(url: string): Promise<ScanResult> {
   const parsed = normaliseUrl(url);
   const hostname = parsed.hostname;
   const httpsUrl = new URL(`https://${hostname}${parsed.pathname}`);
+  await assertSiteReachable(httpsUrl.toString());
 
   // Run all checks in parallel
   const [sslResult, headerResult, httpsResult] = await Promise.all([
     withTimeout(checkSSL(hostname), TIMEOUT, "SSL check"),
-    withTimeout(checkHeaders(httpsUrl), TIMEOUT, "Headers check"),
-    withTimeout(checkHTTPSRedirect(hostname), TIMEOUT, "HTTPS redirect check"),
+    withTimeout(checkHeaders(httpsUrl), CHECK_TIMEOUT, "Headers check"),
+    withTimeout(checkHTTPSRedirect(hostname), CHECK_TIMEOUT, "HTTPS redirect check"),
   ]);
 
   const serverExposed = !!(headerResult.serverSoftware || headerResult.poweredBy);

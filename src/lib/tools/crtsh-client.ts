@@ -10,17 +10,18 @@ export interface Subdomain {
   ip?: string;
 }
 
-export async function fetchSubdomains(domain: string): Promise<Subdomain[]> {
+/** Null means the lookup failed, which is different from finding none. */
+export async function fetchSubdomains(domain: string): Promise<Subdomain[] | null> {
   try {
     const response = await fetch(
       `https://crt.sh/?q=%.${encodeURIComponent(domain)}&output=json`,
       {
         headers: { "User-Agent": "SMESecurity-Scanner/1.0" },
-        signal: AbortSignal.timeout(15_000),
+        signal: AbortSignal.timeout(25_000 /* crt.sh is often slow */),
       }
     );
 
-    if (!response.ok) return [];
+    if (!response.ok) return null;
 
     const data: Array<{ name_value: string }> = await response.json();
 
@@ -59,6 +60,6 @@ export async function fetchSubdomains(domain: string): Promise<Subdomain[]> {
 
     return results;
   } catch {
-    return [];
+    return null;
   }
 }

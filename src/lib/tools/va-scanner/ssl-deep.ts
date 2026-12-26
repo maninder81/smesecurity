@@ -3,101 +3,12 @@
  * Uses Node.js tls module + HTTP checks to assess SSL configuration.
  */
 
-import * as tls from "tls";
-import * as https from "https";
 import type { Finding } from "../scan-utils";
 import { SCANNER_USER_AGENT, makeFindingId } from "../scan-utils";
 import { mapFindingToControls } from "../grc-mapper";
+import { checkHttpsRedirect, describeTrustError, inspectTls, renewalThresholds } from "../probe";
 
 const CATEGORY = "SSL/TLS";
-
-interface CertInfo {
-  subject: Record<string, string>;
-  issuer: Record<string, string>;
-  valid_from: string;
-  valid_to: string;
-  fingerprint: string;
-  serialNumber: string;
-  subjectaltname?: string;
-  bits?: number;
-}
-
-function daysUntilExpiry(validTo: string): number {
-  const expiry = new Date(validTo).getTime();
-  const now = Date.now();
-  return Math.floor((expiry - now) / (1000 * 60 * 60 * 24));
-}
-
-async function getCertInfo(
-  hostname: string,
-  port = 443
-): Promise<{ cert: CertInfo | null; error?: string }> {
-  return new Promise((resolve) => {
-    const socket = tls.connect(
-      {
-        host: hostname,
-        port,
-        servername: hostname,
-        rejectUnauthorized: false, // We want to inspect invalid certs too
-        timeout: 8_000,
-      },
-      () => {
-        try {
-          const cert = socket.getPeerCertificate(true);
-          socket.end();
-          if (!cert || !cert.subject) {
-            resolve({ cert: null, error: "No certificate returned" });
-            return;
-          }
-          resolve({
-            cert: {
-              subject: cert.subject as Record<string, string>,
-              issuer: cert.issuer as Record<string, string>,
-              valid_from: cert.valid_from,
-              valid_to: cert.valid_to,
-              fingerprint: cert.fingerprint,
-              serialNumber: cert.serialNumber,
-              subjectaltname: cert.subjectaltname,
-              bits: cert.bits,
-            },
-          });
-        } catch (e) {
-          resolve({ cert: null, error: String(e) });
-        }
-      }
-    );
-    socket.on("error", (err) => resolve({ cert: null, error: err.message }));
-    socket.on("timeout", () => {
-      socket.destroy();
-      resolve({ cert: null, error: "Connection timed out" });
-    });
-  });
-}
-
-async function checkHttpsRedirect(hostname: string): Promise<boolean> {
-  return new Promise((resolve) => {
-    try {
-      const req = https.get(
-        `http://${hostname}`,
-        { timeout: 5_000 } as https.RequestOptions,
-        (res) => {
-          const location = res.headers.location ?? "";
-          resolve(
-            (res.statusCode === 301 || res.statusCode === 302) &&
-              location.startsWith("https://")
-          );
-        }
-      );
-      req.on("error", () => resolve(false));
-      req.on("timeout", () => {
-        req.destroy();
-        resolve(false);
-      });
-    } catch {
-      resolve(false);
-    }
-  });
-}
 
 export async function checkSslDeep(url: string): Promise<Finding[]> {
   const findings: Finding[] = [];
@@ -110,13 +21,13 @@ export async function checkSslDeep(url: string): Promise<Finding[]> {
   }
 
   // Get certificate info
-  const { cert, error } = await getCertInfo(hostname);
+  const { cert, trustError, selfSigned, error } = await inspectTls(hostname);
 
-  if (error || !cert) {
+  if (!cert) {
     findings.push({
       id: makeFindingId("ssl"),
       title: "Could not connect to HTTPS on port 443",
-      severity: "high",
+      severity: "critical",
       category: CATEGORY,
       description:
         "We could not establish an HTTPS connection to your server. This may mean HTTPS is not configured, or there is a certificate error.",
@@ -130,8 +41,11 @@ export async function checkSslDeep(url: string): Promise<Finding[]> {
   }
 
   // Certificate expiry
-  const daysLeft = daysUntilExpiry(cert.valid_to);
-  if (daysLeft < 0) {
+  const validTo = new Date(cert.valid_to);
+  const { urgentDays, soonDays } = renewalThresholds(new Date(cert.valid_from), validTo);
+  const daysLeft = Math.floor((validTo.getTime() - Date.now()) / 86_400_000);
+  const isExpired = daysLeft < 0;
+  if (isExpired) {
     findings.push({
       id: makeFindingId("ssl"),
       title: "SSL certificate has EXPIRED",
@@ -145,11 +59,11 @@ export async function checkSslDeep(url: string): Promise<Finding[]> {
       evidence: `Cert expiry: ${cert.valid_to}`,
       grc_control_codes: mapFindingToControls("cert_expired"),
     });
-  } else if (daysLeft < 14) {
+  } else if (daysLeft < urgentDays) {
     findings.push({
       id: makeFindingId("ssl"),
       title: `SSL certificate expires in ${daysLeft} days — renew URGENTLY`,
-      severity: "critical",
+      severity: "high",
       category: CATEGORY,
       description:
         `Your SSL certificate expires in ${daysLeft} days. If not renewed, visitors will see security warnings and your site may become inaccessible.`,
@@ -159,11 +73,11 @@ export async function checkSslDeep(url: string): Promise<Finding[]> {
       evidence: `Cert expiry: ${cert.valid_to} (${daysLeft} days)`,
       grc_control_codes: mapFindingToControls("cert_expiring_soon"),
     });
-  } else if (daysLeft < 30) {
+  } else if (daysLeft < soonDays) {
     findings.push({
       id: makeFindingId("ssl"),
       title: `SSL certificate expires in ${daysLeft} days`,
-      severity: "high",
+      severity: "low",
       category: CATEGORY,
       description: `Your SSL certificate expires soon (${daysLeft} days). Plan to renew it before expiry.`,
       technical_detail: `Certificate valid to: ${cert.valid_to}`,
@@ -186,27 +100,41 @@ export async function checkSslDeep(url: string): Promise<Finding[]> {
   }
 
   // Self-signed certificate check
-  const issuerCN = cert.issuer.CN ?? "";
-  const subjectCN = cert.subject.CN ?? "";
-  const isSelfSigned = issuerCN === subjectCN || cert.issuer.O === cert.subject.O;
-  if (isSelfSigned && !issuerCN.toLowerCase().includes("root")) {
+  if (selfSigned) {
     findings.push({
       id: makeFindingId("ssl"),
       title: "SSL certificate appears to be self-signed",
-      severity: "high",
+      severity: "critical",
       category: CATEGORY,
       description:
         "A self-signed certificate is not trusted by browsers and will cause security warnings for all visitors.",
       technical_detail: `Issuer: ${JSON.stringify(cert.issuer)}. Subject: ${JSON.stringify(cert.subject)}`,
       remediation:
         "Replace the self-signed certificate with one from a trusted Certificate Authority (CA). Free options: Let's Encrypt. Paid options: DigiCert, Comodo, GlobalSign.",
-      evidence: `Issuer matches subject: ${issuerCN}`,
+      evidence: `Issuer matches subject: ${cert.issuer.CN ?? cert.issuer.O}`,
       grc_control_codes: mapFindingToControls("self_signed_cert"),
     });
   }
 
-  // Key size
-  if (cert.bits && cert.bits < 2048) {
+  // Any other reason browsers would reject it
+  if (trustError && !selfSigned && !isExpired) {
+    const incompleteChain = trustError.startsWith("UNABLE_TO_");
+    findings.push({
+      id: makeFindingId("ssl"),
+      title: incompleteChain ? "Certificate chain is incomplete" : "Browsers won't trust this certificate",
+      severity: incompleteChain ? "high" : "critical",
+      category: CATEGORY,
+      description: describeTrustError(trustError),
+      technical_detail: `Certificate verification failed: ${trustError}`,
+      remediation:
+        "Install a certificate that covers this exact address, along with any intermediate certificates your provider supplies.",
+      evidence: `Verification error: ${trustError}`,
+      grc_control_codes: mapFindingToControls("self_signed_cert"),
+    });
+  }
+
+  // Key size — RSA only. ECDSA keys are strong at 256 bits and have no modulus.
+  if (cert.modulus && cert.bits && cert.bits < 2048) {
     findings.push({
       id: makeFindingId("ssl"),
       title: `Certificate uses weak key size (${cert.bits}-bit RSA)`,
@@ -223,8 +151,8 @@ export async function checkSslDeep(url: string): Promise<Finding[]> {
   }
 
   // HTTPS redirect check
-  const redirects = await checkHttpsRedirect(hostname);
-  if (!redirects) {
+  const redirect = await checkHttpsRedirect(hostname);
+  if (redirect === "none") {
     findings.push({
       id: makeFindingId("ssl"),
       title: "HTTP does not redirect to HTTPS",
@@ -241,13 +169,17 @@ export async function checkSslDeep(url: string): Promise<Finding[]> {
   } else {
     findings.push({
       id: makeFindingId("ssl"),
-      title: "HTTP correctly redirects to HTTPS",
+      title: redirect === "closed" ? "No unencrypted version of the site" : "HTTP correctly redirects to HTTPS",
       severity: "pass",
       category: CATEGORY,
-      description: "All HTTP traffic is redirected to HTTPS.",
-      technical_detail: `http://${hostname} → https://${hostname}`,
+      description:
+        redirect === "closed"
+          ? "Nothing answers over plain HTTP, so visitors can only connect securely."
+          : "All HTTP traffic is redirected to HTTPS.",
+      technical_detail:
+        redirect === "closed" ? "HTTP port 80 is closed" : `http://${hostname} redirects to https://`,
       remediation: "",
-      evidence: "301/302 redirect from HTTP to HTTPS confirmed",
+      evidence: redirect === "closed" ? "HTTP port 80: no response" : "Redirect from HTTP to HTTPS confirmed",
       grc_control_codes: [],
     });
   }

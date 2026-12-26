@@ -109,7 +109,8 @@ export async function POST(request: NextRequest) {
     );
   }
 
-  const domain = body.domain?.trim().toLowerCase();
+  // Email records live on the main domain, not its www address
+  const domain = body.domain?.trim().toLowerCase().replace(/^www\./, "");
 
   if (!domain) {
     return NextResponse.json(

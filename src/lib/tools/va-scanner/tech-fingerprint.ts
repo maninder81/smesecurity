@@ -98,7 +98,7 @@ const SIGNATURES: TechSignature[] = [
       /\/wp-includes\//i,
       /<meta name=["']generator["'] content=["']WordPress ?([\d.]+)?["']/i,
     ],
-    versionPattern: /WordPress ([\d.]+)/i,
+    versionPattern: /<meta name=["']generator["'] content=["']WordPress ([\d.]+)/i,
     versionSource: "body",
   },
   {
@@ -160,7 +160,7 @@ const SIGNATURES: TechSignature[] = [
   {
     name: "Django",
     category: "framework",
-    bodyPatterns: [/csrfmiddlewaretoken/i, /django/i],
+    bodyPatterns: [/csrfmiddlewaretoken/i],
   },
   {
     name: "Laravel",
@@ -267,34 +267,34 @@ function detectFromBody(body: string, sig: TechSignature): Technology | null {
 async function buildCveFindings(technologies: Technology[]): Promise<Finding[]> {
   const findings: Finding[] = [];
 
-  // Only look up CVEs for technologies with known names and optionally versions
+  // Without a version there is no way to tell whether a CVE applies
   const techsToCheck = technologies.filter(
-    (t) => t.category !== "cdn" && t.confidence !== "low"
+    (t): t is Technology & { version: string } => !!t.version && t.confidence !== "low"
   );
 
   // Sequential lookups to respect NVD rate limits
   for (const tech of techsToCheck.slice(0, 6)) {
     try {
-      const cves = await lookupCves(tech.name, tech.version ?? "");
+      const cves = await lookupCves(tech.name, tech.version);
       if (cves.length === 0) continue;
 
       const topCve = cves[0];
-      const isCritical = topCve.cvss_score >= 9.0;
-      const severity = isCritical ? "critical" : topCve.cvss_score >= 7.0 ? "high" : "medium";
+      // Capped at high: Linux distributions often patch without changing the version number
+      const severity = topCve.cvss_score >= 7.0 ? "high" : "medium";
 
       findings.push({
         id: makeFindingId("cve"),
-        title: `${tech.name}${tech.version ? ` ${tech.version}` : ""} — ${cves.length} known CVE${cves.length > 1 ? "s" : ""} (top: ${topCve.id})`,
+        title: `${tech.name} ${tech.version} may be affected by known vulnerabilities (top: ${topCve.id})`,
         severity,
         category: CATEGORY,
         description:
-          `${tech.name}${tech.version ? ` version ${tech.version}` : ""} was detected on this server. This software has ${cves.length} known CVE(s) matching your version. The highest severity CVE is ${topCve.id} (CVSS ${topCve.cvss_score}): ${topCve.summary}`,
+          `This server reports ${tech.name} version ${tech.version}, which is listed as affected by published vulnerabilities. Your hosting provider may already have patched it without changing the version number, so check with them. The most severe is ${topCve.id} (CVSS ${topCve.cvss_score}): ${topCve.summary}`,
         technical_detail:
-          `Technology: ${tech.name} ${tech.version ?? "(version unknown)"}\nDetection: ${tech.source}\nTop CVEs: ${cves.map((c) => `${c.id} (CVSS ${c.cvss_score})`).join(", ")}`,
+          `Technology: ${tech.name} ${tech.version}\nDetection: ${tech.source}\nTop CVEs: ${cves.map((c) => `${c.id} (CVSS ${c.cvss_score})`).join(", ")}`,
         remediation:
           `Update ${tech.name} to the latest stable version. Review the CVE advisories and apply available patches. Consider subscribing to security mailing lists for ${tech.name} to receive timely vulnerability notifications.`,
         evidence:
-          `Detected: ${tech.name} ${tech.version ?? ""} via ${tech.source}\nCVEs: ${cves.map((c) => c.id).join(", ")}`,
+          `Detected: ${tech.name} ${tech.version} via ${tech.source}\nCVEs: ${cves.map((c) => c.id).join(", ")}`,
         cve_ids: cves.map((c) => c.id),
         cvss_score: topCve.cvss_score,
         grc_control_codes: ["CIS-02", "CI-01", "CE-SW-01"],
@@ -317,38 +317,33 @@ export interface TechFingerprintResult {
 export async function checkTechFingerprint(url: string): Promise<TechFingerprintResult> {
   const technologies: Technology[] = [];
 
-  try {
-    const response = await fetch(url, {
-      headers: { "User-Agent": SCANNER_USER_AGENT },
-      signal: AbortSignal.timeout(10_000),
-    });
+  const response = await fetch(url, {
+    headers: { "User-Agent": SCANNER_USER_AGENT },
+    signal: AbortSignal.timeout(10_000),
+  });
 
-    const body = await response.text();
-    const headers = response.headers;
+  const body = await response.text();
+  const headers = response.headers;
 
-    // Run all signatures
-    for (const sig of SIGNATURES) {
-      // Check headers first (higher confidence)
-      const fromHeader = detectFromHeaders(headers, sig);
-      if (fromHeader) {
-        // Avoid duplicates
-        if (!technologies.some((t) => t.name === fromHeader.name)) {
-          technologies.push(fromHeader);
-        }
-        continue;
+  // Run all signatures
+  for (const sig of SIGNATURES) {
+    // Check headers first (higher confidence)
+    const fromHeader = detectFromHeaders(headers, sig);
+    if (fromHeader) {
+      // Avoid duplicates
+      if (!technologies.some((t) => t.name === fromHeader.name)) {
+        technologies.push(fromHeader);
       }
+      continue;
+    }
 
-      // Check body
-      const fromBody = detectFromBody(body, sig);
-      if (fromBody) {
-        if (!technologies.some((t) => t.name === fromBody.name)) {
-          technologies.push(fromBody);
-        }
+    // Check body
+    const fromBody = detectFromBody(body, sig);
+    if (fromBody) {
+      if (!technologies.some((t) => t.name === fromBody.name)) {
+        technologies.push(fromBody);
       }
     }
-  } catch {
-    // Cannot fingerprint — return empty
-    return { technologies: [], findings: [] };
   }
 
   // Look up CVEs for identified technologies

@@ -53,6 +53,7 @@ export async function checkCors(url: string): Promise<Finding[]> {
   ];
 
   let anyVulnerable = false;
+  let responses = 0;
 
   for (const test of tests) {
     try {
@@ -64,6 +65,8 @@ export async function checkCors(url: string): Promise<Finding[]> {
         },
         signal: AbortSignal.timeout(6_000),
       });
+
+      responses++;
 
       const acao = response.headers.get("access-control-allow-origin");
       const acac = response.headers.get("access-control-allow-credentials");
@@ -97,6 +100,8 @@ export async function checkCors(url: string): Promise<Finding[]> {
       // Skip failed CORS tests — server may not support CORS at all
     }
   }
+
+  if (responses === 0) throw new Error("No response to any CORS test");
 
   // Check for overly permissive wildcard (without credentials — less severe)
   if (!anyVulnerable) {
