@@ -1,59 +1,61 @@
 import { NextRequest, NextResponse } from "next/server";
-import { getResend, FROM_EMAIL, AUDIENCE_ID } from "@/lib/resend";
+import {
+  LIMIT_MESSAGE,
+  formError,
+  isFormLimited,
+  isValidEmail,
+  readJsonObject,
+  text,
+} from "@/lib/form-utils";
+import { AUDIENCE_ID, getResend, sendEmail } from "@/lib/resend";
+
+const NOT_SUBSCRIBED = "Sorry, we couldn't sign you up just now. Please try again later.";
 
 export async function POST(request: NextRequest) {
+  const body = await readJsonObject(request);
+  if (!body) return formError("Invalid request.", 400);
+
+  const email = text(body.email).toLowerCase();
+  if (!email) return formError("Email address is required.", 400);
+  if (!isValidEmail(email)) return formError("Please provide a valid email address.", 400);
+
+  const resend = getResend();
+  if (!resend || !AUDIENCE_ID) {
+    console.error("[Newsletter] RESEND_API_KEY and RESEND_AUDIENCE_ID must be set to accept sign-ups.");
+    return formError(NOT_SUBSCRIBED, 503);
+  }
+  if (isFormLimited(request, "subscribe", email)) return formError(LIMIT_MESSAGE, 429);
+
   try {
-    const body: { email?: string; source?: string } = await request.json();
+    const contact = { email, audienceId: AUDIENCE_ID, unsubscribed: false };
+    const existing = await resend.contacts.get({ email, audienceId: AUDIENCE_ID });
+    const alreadyActive = existing.data && !existing.data.unsubscribed;
 
-    if (!body.email?.trim()) {
-      return NextResponse.json({ error: "Email address is required." }, { status: 400 });
-    }
-
-    const emailRegex = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
-    if (!emailRegex.test(body.email.trim())) {
-      return NextResponse.json({ error: "Please provide a valid email address." }, { status: 400 });
-    }
-
-    const email = body.email.trim().toLowerCase();
-    const source = body.source ?? "newsletter";
-    const resend = getResend();
-
-    if (resend) {
-      // Add to audience
-      if (AUDIENCE_ID) {
-        await resend.contacts.create({
-          email,
-          audienceId: AUDIENCE_ID,
-          unsubscribed: false,
-        }).catch(() => {
-          // Contact may already exist — not an error
-        });
+    if (!alreadyActive) {
+      const saved = existing.data
+        ? await resend.contacts.update(contact)
+        : await resend.contacts.create(contact);
+      if (saved.error) {
+        console.error("[Newsletter] Sign-up not saved:", saved.error);
+        return formError(NOT_SUBSCRIBED, 502);
       }
 
-      // Send welcome email
-      await resend.emails.send({
-        from: `SME Security <${FROM_EMAIL}>`,
+      // They are on the list now, so a failed welcome email is only logged
+      await sendEmail({
         to: email,
         subject: "Welcome to SME Security — you're in 🔐",
-        html: welcomeEmailHtml(source),
+        html: welcomeEmailHtml(),
       });
     }
 
-    console.log("[Newsletter] New subscriber:", { email, source, ts: new Date().toISOString() });
-
-    return NextResponse.json(
-      { message: "Successfully subscribed! Check your inbox for a welcome email." },
-      { status: 200 }
-    );
-  } catch {
-    return NextResponse.json({ error: "Something went wrong. Please try again." }, { status: 500 });
+    return NextResponse.json({ message: "You're subscribed!" });
+  } catch (err) {
+    console.error("[Newsletter] Sign-up failed:", err);
+    return formError(NOT_SUBSCRIBED, 502);
   }
 }
 
-function welcomeEmailHtml(source: string): string {
-  const isResource = source.startsWith("resource:");
-  const resourceName = isResource ? source.replace("resource:", "").replace(/-/g, " ").replace(".pdf", "") : "";
-
+function welcomeEmailHtml(): string {
   return `<!DOCTYPE html>
 <html>
 <head><meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1.0"></head>
@@ -77,17 +79,6 @@ function welcomeEmailHtml(source: string): string {
         practical security tips, and compliance guides — all written for small and medium businesses
         without a security team.
       </p>
-
-      ${isResource ? `
-      <div style="background: #eff6ff; border-left: 4px solid #3B82F6; border-radius: 4px; padding: 16px 20px; margin: 24px 0;">
-        <p style="color: #1d4ed8; font-size: 14px; font-weight: 600; margin: 0 0 4px; text-transform: capitalize;">
-          Your requested resource: ${resourceName}
-        </p>
-        <p style="color: #64748b; font-size: 13px; margin: 0;">
-          We're finalising the PDF — you'll receive a second email with your direct download link within 24 hours.
-        </p>
-      </div>
-      ` : ""}
 
       <p style="color: #64748b; font-size: 15px; line-height: 1.6; margin: 0 0 28px;">
         In the meantime, try one of our <strong>14 free security tools</strong> to check your business's current cyber posture:
@@ -115,7 +106,7 @@ function welcomeEmailHtml(source: string): string {
       <p style="color: #94a3b8; font-size: 12px; margin: 0;">
         © ${new Date().getFullYear()} SME Security ·
         <a href="https://smesecurity.com/privacy" style="color: #94a3b8;">Privacy Policy</a> ·
-        <a href="https://smesecurity.com/unsubscribe" style="color: #94a3b8;">Unsubscribe</a>
+        To unsubscribe, reply to this email
       </p>
     </div>
   </div>

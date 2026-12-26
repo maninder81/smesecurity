@@ -216,6 +216,7 @@ export default function EmailSecurityCheckerPage() {
   const [error, setError] = useState<string | null>(null);
   const [email, setEmail] = useState("");
   const [emailSent, setEmailSent] = useState(false);
+  const [emailError, setEmailError] = useState<string | null>(null);
   const [emailSending, setEmailSending] = useState(false);
 
   async function handleCheck(e: React.FormEvent) {
@@ -231,6 +232,8 @@ export default function EmailSecurityCheckerPage() {
     setLoading(true);
     setError(null);
     setResults(null);
+    setEmailSent(false);
+    setEmailError(null);
 
     try {
       const response = await fetch("/api/email-check", {
@@ -254,26 +257,26 @@ export default function EmailSecurityCheckerPage() {
     }
   }
 
-  async function handleEmailResults() {
+  async function handleEmailResults(e: React.FormEvent) {
+    e.preventDefault();
     if (!email || !results) return;
 
     setEmailSending(true);
+    setEmailError(null);
     try {
-      // Post to a lead capture / email endpoint
-      await fetch("/api/subscribe", {
+      const response = await fetch("/api/email-check/send", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({
-          email,
-          source: "email-security-checker",
-          domain: results.domain,
-          grade: results.overallGrade,
-        }),
+        body: JSON.stringify({ email, domain: results.domain }),
       });
-      setEmailSent(true);
+      if (response.ok) {
+        setEmailSent(true);
+      } else {
+        const data = await response.json().catch(() => ({}));
+        setEmailError(data.error ?? "Something went wrong. Please try again.");
+      }
     } catch {
-      // Silently fail for lead capture — not critical
-      setEmailSent(true);
+      setEmailError("We couldn't connect. Check your connection and try again.");
     } finally {
       setEmailSending(false);
     }
@@ -559,7 +562,7 @@ export default function EmailSecurityCheckerPage() {
             </CheckSection>
           </div>
 
-          {/* ── Email Results (Lead Capture) ───────────────────────────────── */}
+          {/* ── Email Results ───────────────────────────────── */}
           <Card className="p-6">
             <div className="flex flex-col gap-4 sm:flex-row sm:items-end">
               <div className="flex-1">
@@ -567,26 +570,28 @@ export default function EmailSecurityCheckerPage() {
                   Email yourself a copy of these results
                 </h3>
                 <p className="mt-1 text-sm text-muted-foreground">
-                  Optional — we will send you a summary with recommendations. No spam, ever.
+                  Optional. We&apos;ll send one email with a summary and recommendations. It won&apos;t subscribe you to anything.
                 </p>
                 {emailSent ? (
                   <div className="mt-3 flex items-center gap-2 text-sm text-green">
                     <CheckCircle className="h-4 w-4" />
-                    Thanks! Check your inbox shortly.
+                    Sent. It should reach your inbox shortly.
                   </div>
                 ) : (
-                  <div className="mt-3 flex gap-2">
+                  <form onSubmit={handleEmailResults} className="mt-3 flex gap-2">
                     <Input
                       type="email"
+                      required
+                      aria-label="Your email address"
                       placeholder="you@yourbusiness.com"
                       value={email}
                       onChange={(e) => setEmail(e.target.value)}
                       className="max-w-xs"
                     />
                     <Button
-                      type="button"
+                      type="submit"
+                      aria-label="Send results"
                       variant="outline"
-                      onClick={handleEmailResults}
                       disabled={!email || emailSending}
                     >
                       {emailSending ? (
@@ -595,7 +600,10 @@ export default function EmailSecurityCheckerPage() {
                         <Send className="h-4 w-4" />
                       )}
                     </Button>
-                  </div>
+                  </form>
+                )}
+                {emailError && (
+                  <p role="alert" className="mt-2 text-sm text-red">{emailError}</p>
                 )}
               </div>
             </div>

@@ -32,9 +32,18 @@ export async function POST(request: NextRequest) {
       html: wrapInTemplate(body.subject.trim(), body.previewText?.trim() ?? "", body.html.trim()),
     });
 
-    // Send it
-    if (result.data?.id) {
-      await resend.broadcasts.send(result.data.id);
+    if (result.error) {
+      console.error("[Newsletter] Broadcast not created:", result.error);
+      return NextResponse.json({ error: `Newsletter not sent: ${result.error.message}` }, { status: 502 });
+    }
+
+    const sent = await resend.broadcasts.send(result.data.id);
+    if (sent.error) {
+      console.error("[Newsletter] Broadcast not sent:", sent.error);
+      return NextResponse.json(
+        { error: `Newsletter saved as a draft in Resend but not sent: ${sent.error.message}` },
+        { status: 502 }
+      );
     }
 
     console.log("[Newsletter] Broadcast sent:", { subject: body.subject, id: result.data?.id });
@@ -101,7 +110,7 @@ function wrapInTemplate(subject: string, preview: string, innerHtml: string): st
       </p>
       <p style="color: #94a3b8; font-size: 11px; margin: 0;">
         © ${new Date().getFullYear()} SME Security. You're receiving this because you subscribed at smesecurity.com.
-        <a href="{{unsubscribe}}" style="color: #94a3b8;">Unsubscribe</a>
+        <a href="{{{RESEND_UNSUBSCRIBE_URL}}}" style="color: #94a3b8;">Unsubscribe</a>
       </p>
     </div>
   </div>

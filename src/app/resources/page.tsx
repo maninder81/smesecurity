@@ -13,7 +13,7 @@ import {
 } from "@/components/ui/dialog";
 import {
   FileText,
-  Download,
+  Mail,
   Shield,
   AlertTriangle,
   Key,
@@ -30,7 +30,6 @@ const resources = [
     description:
       "A step-by-step template to help your business respond to cyber security incidents quickly and effectively.",
     icon: AlertTriangle,
-    filename: "incident-response-plan-template.pdf",
     category: "Policy",
   },
   {
@@ -38,7 +37,6 @@ const resources = [
     description:
       "Define how your employees should use business technology and systems. Covers internet, email, devices, and more.",
     icon: ClipboardList,
-    filename: "acceptable-use-policy-template.pdf",
     category: "Policy",
   },
   {
@@ -46,7 +44,6 @@ const resources = [
     description:
       "Set clear rules for creating, managing, and storing passwords across your organisation.",
     icon: Key,
-    filename: "password-policy-template.pdf",
     category: "Policy",
   },
   {
@@ -54,7 +51,6 @@ const resources = [
     description:
       "A practical checklist for evaluating the cyber security posture of your suppliers and service providers.",
     icon: Building2,
-    filename: "vendor-risk-assessment-checklist.pdf",
     category: "Checklist",
   },
   {
@@ -62,7 +58,6 @@ const resources = [
     description:
       "Know exactly what to do if your business suffers a data breach. Covers containment, notification, and recovery.",
     icon: Database,
-    filename: "data-breach-response-plan.pdf",
     category: "Policy",
   },
   {
@@ -70,43 +65,43 @@ const resources = [
     description:
       "The cyber security section of your business continuity plan. Covers critical systems, recovery priorities, and backup procedures.",
     icon: Shield,
-    filename: "business-continuity-plan-cyber.pdf",
     category: "Policy",
   },
 ];
 
 export default function ResourcesPage() {
   const [dialogOpen, setDialogOpen] = useState(false);
-  const [selectedResource, setSelectedResource] = useState<string>("");
   const [email, setEmail] = useState("");
   const [status, setStatus] = useState<"idle" | "loading" | "success">("idle");
+  const [errorMessage, setErrorMessage] = useState("");
 
-  function handleDownload(filename: string) {
-    setSelectedResource(filename);
+  function openSignup() {
     setDialogOpen(true);
     setStatus("idle");
-    setEmail("");
+    setErrorMessage("");
   }
 
   async function handleSubmit(e: React.FormEvent) {
     e.preventDefault();
     setStatus("loading");
+    setErrorMessage("");
 
-    // Store email for lead nurture
     try {
-      await fetch("/api/subscribe", {
+      const res = await fetch("/api/subscribe", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ email, source: `resource:${selectedResource}` }),
+        body: JSON.stringify({ email }),
       });
+      if (res.ok) {
+        setStatus("success");
+        return;
+      }
+      const data = await res.json().catch(() => ({}));
+      setErrorMessage(data.error ?? "Something went wrong. Please try again.");
     } catch {
-      // Silently continue — download still works
+      setErrorMessage("We couldn't connect. Check your connection and try again.");
     }
-
-    setStatus("success");
-
-    // In production, this would trigger an email with the download link
-    // For MVP, we show a success message
+    setStatus("idle");
   }
 
   return (
@@ -116,8 +111,9 @@ export default function ResourcesPage() {
           Free Resources & Templates
         </h1>
         <p className="mt-2 text-lg text-muted-foreground">
-          Practical, ready-to-use cyber security templates and checklists for
-          small businesses. Download, customise, and implement.
+          Practical cyber security templates and checklists for small
+          businesses. We&apos;re still finishing these, and subscribers will
+          hear first when they&apos;re ready.
         </p>
       </div>
 
@@ -125,7 +121,7 @@ export default function ResourcesPage() {
         {resources.map((resource) => {
           const Icon = resource.icon;
           return (
-            <Card key={resource.filename} className="flex flex-col">
+            <Card key={resource.title} className="flex flex-col">
               <CardHeader>
                 <div className="flex items-center gap-3">
                   <div className="rounded-lg bg-blue/10 p-2">
@@ -143,14 +139,7 @@ export default function ResourcesPage() {
                 <p className="flex-1 text-sm text-muted-foreground">
                   {resource.description}
                 </p>
-                <Button
-                  onClick={() => handleDownload(resource.filename)}
-                  variant="outline"
-                  className="mt-4 w-full"
-                >
-                  <Download className="mr-2 h-4 w-4" />
-                  Download Template
-                </Button>
+                <p className="mt-4 text-sm font-medium text-navy">Coming soon</p>
               </CardContent>
             </Card>
           );
@@ -161,37 +150,36 @@ export default function ResourcesPage() {
         <FileText className="mx-auto h-10 w-10 text-blue" />
         <h2 className="mt-4 text-2xl font-bold">SME Security Starter Kit</h2>
         <p className="mt-2 text-gray-400">
-          Get all templates in one bundle, plus a getting started guide for
-          implementing cyber security in your business.
+          All the templates in one bundle, plus a getting started guide.
+          Subscribe to our newsletter and we&apos;ll tell you when it&apos;s
+          ready.
         </p>
         <Button
-          onClick={() => handleDownload("sme-security-starter-kit.zip")}
+          onClick={openSignup}
           className="mt-6 bg-blue hover:bg-blue/90"
         >
-          <Download className="mr-2 h-4 w-4" />
-          Download Starter Kit
+          <Mail className="mr-2 h-4 w-4" />
+          Tell Me When It&apos;s Ready
         </Button>
       </div>
 
-      {/* Email gate dialog */}
+      {/* Newsletter sign-up */}
       <Dialog open={dialogOpen} onOpenChange={setDialogOpen}>
         <DialogContent className="sm:max-w-md">
           <DialogHeader>
-            <DialogTitle>Download Your Template</DialogTitle>
+            <DialogTitle>Hear When Templates Are Ready</DialogTitle>
             <DialogDescription>
-              Enter your email to receive the download link. We&apos;ll also
-              send you useful cyber security tips.
+              This signs you up to our weekly newsletter, where we&apos;ll
+              announce the templates.
             </DialogDescription>
           </DialogHeader>
 
           {status === "success" ? (
             <div className="py-6 text-center">
               <CheckCircle className="mx-auto h-12 w-12 text-green" />
-              <p className="mt-4 font-semibold text-navy">Check your inbox!</p>
+              <p className="mt-4 font-semibold text-navy">You&apos;re subscribed!</p>
               <p className="mt-1 text-sm text-muted-foreground">
-                We&apos;ve sent the download link to {email}. Templates are
-                being prepared — check back soon as we finalise the PDF
-                versions.
+                We&apos;ll email {email} when the templates are ready.
               </p>
               <Button
                 onClick={() => setDialogOpen(false)}
@@ -218,12 +206,15 @@ export default function ResourcesPage() {
                 {status === "loading" ? (
                   <Loader2 className="mr-2 h-4 w-4 animate-spin" />
                 ) : (
-                  <Download className="mr-2 h-4 w-4" />
+                  <Mail className="mr-2 h-4 w-4" />
                 )}
-                Send Download Link
+                Subscribe
               </Button>
+              {errorMessage && (
+                <p role="alert" className="text-sm text-red">{errorMessage}</p>
+              )}
               <p className="text-xs text-center text-muted-foreground">
-                No spam, ever. Unsubscribe anytime.
+                Unsubscribe anytime.
               </p>
             </form>
           )}

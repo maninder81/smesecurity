@@ -61,7 +61,9 @@ Old `/blog/*` URLs 308-redirect to `/news/*` (see `next.config.ts`).
 | `ANTHROPIC_API_KEY` | Claude rewrites |
 | `NEWS_ADMIN_KEY` | Manual ingest trigger auth |
 | `CRON_SECRET` | Vercel cron auth |
-| `RESEND_API_KEY` / `RESEND_AUDIENCE_ID` / `RESEND_FROM_EMAIL` | Newsletter |
+| `RESEND_API_KEY` / `RESEND_FROM_EMAIL` | All forms (they show an error until the key is set) |
+| `RESEND_AUDIENCE_ID` | Newsletter sign-ups and sending |
+| `NOTIFY_EMAIL` | Receives contact enquiries and replies; must be a working mailbox |
 | `NEWSLETTER_ADMIN_KEY` | Newsletter admin console |
 | `HIBP_API_KEY` | Data-breach checker tool |
 | `NEXT_PUBLIC_SITE_URL` | Canonical URL for SEO/RSS |

@@ -8,6 +8,7 @@ import { Mail, CheckCircle, Loader2 } from "lucide-react";
 export function NewsletterSignup() {
   const [email, setEmail] = useState("");
   const [status, setStatus] = useState<"idle" | "loading" | "success" | "error">("idle");
+  const [errorMessage, setErrorMessage] = useState("");
 
   async function handleSubmit(e: React.FormEvent) {
     e.preventDefault();
@@ -22,9 +23,12 @@ export function NewsletterSignup() {
         setStatus("success");
         setEmail("");
       } else {
+        const data = await res.json().catch(() => ({}));
+        setErrorMessage(data.error ?? "Something went wrong. Please try again.");
         setStatus("error");
       }
     } catch {
+      setErrorMessage("We couldn't connect. Check your connection and try again.");
       setStatus("error");
     }
   }
@@ -42,7 +46,7 @@ export function NewsletterSignup() {
         {status === "success" ? (
           <div className="mt-6 flex items-center justify-center gap-2 text-green">
             <CheckCircle className="h-5 w-5" />
-            <span>You&apos;re subscribed! Check your inbox.</span>
+            <span>You&apos;re subscribed!</span>
           </div>
         ) : (
           <form onSubmit={handleSubmit} className="mt-6 flex gap-2 sm:mx-auto sm:max-w-md">
@@ -68,7 +72,7 @@ export function NewsletterSignup() {
           </form>
         )}
         {status === "error" && (
-          <p className="mt-2 text-sm text-red">Something went wrong. Please try again.</p>
+          <p role="alert" className="mt-2 text-sm text-red">{errorMessage}</p>
         )}
       </div>
     </section>

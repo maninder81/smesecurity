@@ -89,12 +89,12 @@ export default function ContactPage() {
           message: "",
         });
       } else {
-        const data = await res.json();
+        const data = await res.json().catch(() => ({}));
         setErrorMessage(data.error || "Something went wrong. Please try again.");
         setStatus("error");
       }
     } catch {
-      setErrorMessage("Something went wrong. Please try again.");
+      setErrorMessage("We couldn't connect. Your message is still in the form, so please try again.");
       setStatus("error");
     }
   }
@@ -260,7 +260,7 @@ export default function ContactPage() {
 
                     {/* Error */}
                     {status === "error" && (
-                      <div className="flex items-center gap-2 rounded-lg border border-red/20 bg-red/5 px-4 py-3 text-sm text-red">
+                      <div role="alert" className="flex items-center gap-2 rounded-lg border border-red/20 bg-red/5 px-4 py-3 text-sm text-red">
                         <AlertCircle className="h-4 w-4 shrink-0" />
                         <span>{errorMessage}</span>
                       </div>
