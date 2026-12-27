@@ -45,8 +45,9 @@ npx tsx scripts/ingest-news.ts --max=3     # small test run
 npx tsx scripts/ingest-news.ts             # normal run (12 rewrites)
 ```
 
-Production: Vercel cron (see `vercel.json`) hits `GET /api/news/ingest` every
-2 hours with `Authorization: Bearer $CRON_SECRET`. Manual trigger:
+Production: Vercel cron (see `vercel.json`) hits `GET /api/news/ingest` once a day at 20:00 UTC
+(7 am Melbourne in summer, 6 am in winter; the free Vercel plan only allows
+daily jobs) with `Authorization: Bearer $CRON_SECRET`. Manual trigger:
 `POST /api/news/ingest` with `x-admin-key: $NEWS_ADMIN_KEY`.
 
 ### Importing the legacy blog
