@@ -24,6 +24,15 @@ bankinfosecurity.com information architecture, focused on SMEs.
 - Colours are set in `src/app/globals.css`. The names `navy` and `blue` are
   historic: they are now deep green and action green.
 
+## TrustGRC gap analysis data
+
+`src/data/scf-crosswalk.json` holds Secure Controls Framework mappings, © Secure
+Controls Framework Council, LLC, unmodified under
+[CC BY-ND 4.0](https://creativecommons.org/licenses/by-nd/4.0/legalcode.en). Do not
+edit its values, and keep the credit on the crosswalk page. Rebuild it with
+`python scripts/extract-strm.py <STRM folder or zip>`. The same script writes
+`scf-strm.json`, which quotes other bodies' standards and must stay out of git.
+
 ## News engine
 
 RSS feeds (BleepingComputer, The Hacker News, Krebs, SecurityWeek, Help Net

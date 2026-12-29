@@ -3,7 +3,7 @@
 import { useState, useEffect, useCallback } from "react";
 import { GitMerge, RefreshCw, ArrowRight, AlertCircle, CheckCircle, Minus } from "lucide-react";
 import { Button } from "@/components/ui/button";
-import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
+import { Card, CardContent } from "@/components/ui/card";
 import { GrcPageHeader } from "@/components/grc/GrcPageHeader";
 import { DemoBanner } from "@/components/grc/DemoBanner";
 import { useGrcAuth } from "@/lib/grc/auth-context";
@@ -20,6 +20,7 @@ interface SourceItem {
   category: string;
   control_count: number;
   has_strm: boolean;
+  has_crosswalk: boolean;
 }
 
 interface MappingRow {
@@ -46,11 +47,11 @@ interface GapResult {
 // ── Constants ─────────────────────────────────────────────────────
 
 const REL_LABELS: Record<string, { label: string; colour: string; icon: React.ComponentType<{ className?: string }> }> = {
-  equivalent:     { label: "Equivalent",      colour: "bg-green/10 text-green-700 border-green/20",     icon: CheckCircle },
-  subset_of:      { label: "Subset Of",       colour: "bg-blue/10 text-blue border-blue/20",            icon: ArrowRight },
-  superset_of:    { label: "Superset Of",     colour: "bg-purple-100 text-purple-700 border-purple-200", icon: ArrowRight },
-  intersects:     { label: "Intersects",      colour: "bg-amber-50 text-amber-700 border-amber-200",    icon: GitMerge },
-  no_relationship:{ label: "Not Related",     colour: "bg-muted text-muted-foreground border-border",   icon: Minus },
+  equivalent:     { label: "Equal",      colour: "bg-green/10 text-green-700 border-green/20",     icon: CheckCircle },
+  subset_of:      { label: "Subset of",       colour: "bg-blue/10 text-blue border-blue/20",            icon: ArrowRight },
+  superset_of:    { label: "Superset of",     colour: "bg-purple-100 text-purple-700 border-purple-200", icon: ArrowRight },
+  intersects:     { label: "Intersects with",      colour: "bg-amber-50 text-amber-700 border-amber-200",    icon: GitMerge },
+  no_relationship:{ label: "No relationship",     colour: "bg-muted text-muted-foreground border-border",   icon: Minus },
 };
 
 const REL_ORDER = ["equivalent", "subset_of", "superset_of", "intersects", "no_relationship"];
@@ -70,7 +71,7 @@ export default function CrosswalkPage() {
   useEffect(() => {
     fetch("/api/grc/scf/sources")
       .then((r) => r.json())
-      .then((d) => setSources((d.sources ?? []).filter((s: SourceItem) => s.has_strm)));
+      .then((d) => setSources((d.sources ?? []).filter((s: SourceItem) => s.has_strm || s.has_crosswalk)));
   }, []);
 
   const runAnalysis = useCallback(async () => {
@@ -93,7 +94,7 @@ export default function CrosswalkPage() {
 
   if (isLoading) return null;
 
-  const strmSources = sources.filter((s) => s.has_strm);
+  const strmSources = sources.filter((s) => s.has_crosswalk);
   const filteredMappings = result
     ? result.mappings.filter((m) => relFilter === "all" || m.relationship === relFilter)
     : [];
@@ -156,7 +157,19 @@ export default function CrosswalkPage() {
             </Button>
           </div>
           <p className="mt-2 text-xs text-muted-foreground">
-            Powered by SCF 2025.4 STRM — {strmSources.length} frameworks with relationship mappings available
+            {strmSources.length} frameworks can be compared.
+          </p>
+          <p className="mt-2 text-xs text-muted-foreground">
+            Includes{" "}
+            <a href="https://securecontrolsframework.com" target="_blank" rel="noopener noreferrer" className="text-blue underline underline-offset-2">
+              Secure Controls Framework® (SCF)
+            </a>{" "}
+            2025.4 content, © Secure Controls Framework Council, LLC, used under the{" "}
+            <a href="https://creativecommons.org/licenses/by-nd/4.0/legalcode.en" target="_blank" rel="noopener noreferrer" className="text-blue underline underline-offset-2">
+              Creative Commons Attribution-NoDerivatives 4.0 licence
+            </a>
+            . The mappings are shown as published. The percentage is our own count of requirements that
+            share at least one SCF control with the target. It is not an SCF score or a compliance result.
           </p>
           {error && <p className="mt-2 text-sm text-red-500">{error}</p>}
         </CardContent>
@@ -183,7 +196,7 @@ export default function CrosswalkPage() {
                     <div className="text-right">
                       <p className="text-3xl font-bold text-navy">{result.coverage_pct}%</p>
                       <p className="text-xs text-muted-foreground">
-                        {result.covered_count}/{result.applicable_count} requirements covered
+                        {result.covered_count}/{result.applicable_count} requirements share a control
                       </p>
                     </div>
                   )}
@@ -325,7 +338,7 @@ export default function CrosswalkPage() {
             <p className="text-sm text-muted-foreground max-w-md">
               Select two frameworks above to see how their requirements relate using the SCF STRM
               (Set Theory Relationship Mapping). Understand overlap, gaps, and coverage between any
-              two standards from 75+ mapped frameworks.
+              two standards of the mapped frameworks.
             </p>
           </CardContent>
         </Card>
