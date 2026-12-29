@@ -163,8 +163,7 @@ export default function EvidencePage() {
               </div>
             </div>
             <p className="text-xs text-muted-foreground">
-              In demo mode, file uploads store metadata only. Connect Supabase
-              for full file storage.
+              In demo mode, only the file&apos;s details are saved, not the file itself.
             </p>
             <div className="flex gap-2">
               <Button onClick={handleAdd} disabled={!title} className="bg-blue hover:bg-blue/90">

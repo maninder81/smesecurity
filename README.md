@@ -70,8 +70,10 @@ Old `/blog/*` URLs 308-redirect to `/news/*` (see `next.config.ts`).
 ## Setup
 
 1. `npm install`
-2. Create a Supabase project; apply migrations in order:
-   `npx supabase db push` (or paste `supabase/migrations/*.sql` into the SQL editor)
+2. Create a Supabase project and paste `supabase/migrations/003_news_schema.sql`
+   into the SQL editor. Don't run `001` or `002`: the site reads that data from
+   files, `001` needs tables that don't exist yet, and `002` would make licensed
+   SCF text publicly readable.
 3. Fill `.env.local`:
 
 | Variable | Purpose |
@@ -91,6 +93,11 @@ Old `/blog/*` URLs 308-redirect to `/news/*` (see `next.config.ts`).
 Without Supabase keys the site runs in demo mode: news modules hide, the
 homepage falls back to a hero, membership is disabled, and TrustGRC uses its
 built-in demo store.
+
+TrustGRC stays in demo mode even with Supabase connected, because its account
+tables aren't built yet (`src/lib/grc/data-provider.ts`). Its AI guidance uses
+`ANTHROPIC_API_KEY` from a public endpoint with hourly limits, so give the key its
+own Claude Console workspace with a monthly spend limit.
 
 4. `npm run dev`
 

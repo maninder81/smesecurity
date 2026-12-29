@@ -1,5 +1,6 @@
 import { type NextRequest, NextResponse } from "next/server";
 import { createServerClient } from "@supabase/ssr";
+import { isDemo } from "@/lib/grc/data-provider";
 
 const PUBLIC_GRC_PATHS = ["/grc", "/grc/"];
 
@@ -60,8 +61,9 @@ export async function middleware(request: NextRequest) {
     return NextResponse.next();
   }
 
-  // Skip auth if Supabase is not configured (demo mode)
+  // Demo mode has no accounts, so there is nothing to sign in to
   if (
+    isDemo() ||
     !process.env.NEXT_PUBLIC_SUPABASE_URL ||
     !process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY
   ) {

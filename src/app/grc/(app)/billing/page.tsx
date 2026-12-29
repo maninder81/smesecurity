@@ -142,7 +142,7 @@ export default function BillingPage() {
         <div className="mb-6 flex items-start gap-3 rounded-lg border border-blue/30 bg-blue/5 p-4">
           <Info className="h-4 w-4 text-blue mt-0.5 shrink-0" />
           <p className="text-sm text-muted-foreground">
-            You&apos;re in demo mode. Plan changes here update your local session only — no real charges are made. Connect Supabase for real billing via Stripe.
+            You&apos;re in demo mode. Plan changes here update your local session only — no real charges are made.
           </p>
         </div>
       )}

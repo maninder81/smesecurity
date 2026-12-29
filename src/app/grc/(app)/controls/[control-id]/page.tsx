@@ -94,10 +94,7 @@ export default function ControlDetailPage() {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
-          control_code: control?.code,
-          control_title: definition.title,
-          control_description: definition.description,
-          plain_english: definition.plain_english,
+          control_id: definition.id,
           industry: org.industry,
           employee_count: org.employee_count,
           country: org.country,

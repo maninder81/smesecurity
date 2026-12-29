@@ -1,6 +1,6 @@
 -- ============================================================
 -- 003: News portal schema — sources, topics, articles, profiles
--- Apply with: npx supabase db push  (or paste into SQL editor)
+-- Apply by pasting this file into the Supabase SQL editor
 -- ============================================================
 
 -- ── news_sources: RSS feeds we ingest ───────────────────────
@@ -135,6 +135,20 @@ create policy "Users can update own profile"
   on profiles for update to authenticated
   using (auth.uid() = id)
   with check (auth.uid() = id);
+
+-- ── API permissions ─────────────────────────────────────────
+-- New Supabase projects give the API no access to new tables, so each role
+-- gets exactly what it needs. The policies above still decide which rows.
+revoke all on news_sources, topics, articles, article_topics, profiles
+  from anon, authenticated;
+
+grant select on articles, topics, article_topics to anon, authenticated;
+grant select on profiles to authenticated;
+grant update (full_name, company, newsletter_opt_in) on profiles to authenticated;
+
+grant select, insert, update, delete
+  on news_sources, topics, articles, article_topics, profiles
+  to service_role;
 
 -- ── Seed topics ─────────────────────────────────────────────
 insert into topics (slug, name, description, sort_order) values

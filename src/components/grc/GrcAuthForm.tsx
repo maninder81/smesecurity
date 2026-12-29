@@ -82,17 +82,23 @@ export function GrcAuthForm() {
           <Shield className="h-6 w-6 text-blue" />
         </div>
         <CardTitle className="text-xl text-navy">
-          {mode === "sign-in" ? "Sign in to TrustGRC" : "Create your account"}
+          {demoMode
+            ? "Try TrustGRC free"
+            : mode === "sign-in"
+              ? "Sign in to TrustGRC"
+              : "Create your account"}
         </CardTitle>
         <CardDescription>
-          {mode === "sign-in"
-            ? "Access your compliance dashboard"
-            : "Start your compliance journey"}
+          {demoMode
+            ? "Your records are saved in this browser only"
+            : mode === "sign-in"
+              ? "Access your compliance dashboard"
+              : "Start your compliance journey"}
         </CardDescription>
       </CardHeader>
       <CardContent>
         {demoMode && (
-          <div className="mb-6">
+          <div>
             <Button
               onClick={handleDemoAccess}
               disabled={loading}
@@ -105,19 +111,11 @@ export function GrcAuthForm() {
               )}
               Try Demo (No Account Needed)
             </Button>
-            <div className="relative my-4">
-              <div className="absolute inset-0 flex items-center">
-                <span className="w-full border-t" />
-              </div>
-              <div className="relative flex justify-center text-xs uppercase">
-                <span className="bg-card px-2 text-muted-foreground">
-                  Or sign in with Supabase
-                </span>
-              </div>
-            </div>
           </div>
         )}
 
+        {!demoMode && (
+          <>
         <form onSubmit={handleSubmit} className="space-y-4">
           {mode === "sign-up" && (
             <div className="space-y-2">
@@ -161,9 +159,8 @@ export function GrcAuthForm() {
 
           <Button
             type="submit"
-            disabled={loading || demoMode}
+            disabled={loading}
             className="w-full"
-            variant={demoMode ? "outline" : "default"}
           >
             {loading && <Loader2 className="mr-2 h-4 w-4 animate-spin" />}
             {mode === "sign-in" ? "Sign In" : "Create Account"}
@@ -195,6 +192,8 @@ export function GrcAuthForm() {
             </>
           )}
         </p>
+          </>
+        )}
       </CardContent>
     </Card>
   );

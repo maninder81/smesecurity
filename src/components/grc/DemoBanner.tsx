@@ -9,9 +9,8 @@ export function DemoBanner() {
           You&apos;re using TrustGRC in demo mode
         </p>
         <p className="mt-1 text-sm text-muted-foreground">
-          Data is stored locally in your browser and will not persist across
-          devices. Connect Supabase to enable cloud storage, team collaboration,
-          and full authentication.
+          Your records are saved in this browser only. They aren&apos;t backed up or shared
+          with your other devices, and clearing your browser data removes them.
         </p>
       </div>
     </div>
